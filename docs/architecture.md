@@ -21,6 +21,9 @@ flowchart LR
   O --> S --> R --> M --> I --> Dt
   I --> H
   C --> E["Exporter: verified copy"]
+  Dt --> X["IndexBuilder<br/>SQLite + FTS5 in the user cache"]
+  X --> Q["Queries"] --> W
+  Dt -->|"media/ only, passive types inline"| F["MediaFiles"] --> W
 ```
 
 - An import copies the files into `originals/`, then rebuilds `data/` and `media/` from **all** originals into a
@@ -31,5 +34,13 @@ flowchart LR
 - The page can list folders and write copies, so every API call needs the token of the current start. Long work is
   one background job at a time; the capsule is locked only while it runs.
 
-Still to come: viewer with search and timeline, capsule kit, showcase screenshots and releases. See
+- **Viewer.** The search index is a cache, never part of the capsule: it lives in the user's cache folder under the
+  capsule's id and is rebuilt whenever the capsule's generation (or the index schema) changes. The viewer reads
+  without taking the capsule's lock; while an import, copy or check runs, read calls answer 409. Search text is
+  turned into quoted prefix terms, so it is never interpreted as search syntax. Media is served only from the
+  capsule's `media/`, resolved through symbolic links; images, video and audio are shown, everything else
+  (HTML, SVG, …) is a download. Media calls need the token too, so the page fetches them and shows them from
+  `blob:` addresses.
+
+Still to come: capsule kit, showcase screenshots and releases. See
 [the design](superpowers/specs/2026-11-26-facebook-archive-explorer-design.md).

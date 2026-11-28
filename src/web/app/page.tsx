@@ -84,6 +84,12 @@ export default function Page() {
   const setup = state !== null && (capsule === null || !capsule.available || changing);
   const readable = (capsule?.report?.chats ?? 0) > 0;
   const shown = tab ?? (readable ? "chats" : "guide");
+
+  useEffect(() => {
+    // the first look decides, and it stays: an import must not throw the person out of the guide
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTab((current) => current ?? (state === null ? null : readable ? "chats" : "guide"));
+  }, [state, readable]);
   const imports = capsule?.imports ?? 0;
 
   useEffect(() => {

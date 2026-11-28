@@ -86,10 +86,53 @@ test("from nothing to a capsule with a second copy", async ({ page }) => {
   // reload keeps working, in German, on a phone-sized screen
   await page.reload();
   await page.getByLabel("Language").selectOption("de");
+  await page.getByRole("tab", { name: "Einrichtung" }).click(); // with chats in the capsule the page opens on them
   await expect(page.locator("[data-step]")).toHaveCount(6);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.screenshot({ path: "test-results/guide-phone-dark.png", fullPage: true });
+
+  expect(errors).toEqual([]);
+  expect(external).toEqual([]);
+});
+
+test("read the chats: list, search, timeline and a photo", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  const external: string[] = [];
+  // blob: and data: are the page's own memory, not the network
+  page.on("request", (request) => !/^(blob|data):/.test(request.url()) && !request.url().startsWith(new URL(url).origin) && external.push(request.url()));
+
+  await page.goto(url);
+  // the capsule from the guide test holds data now: the chats open first
+  await expect(page.getByRole("tab", { name: "Chats" })).toHaveAttribute("aria-selected", "true");
+  const list = page.locator(".chatlist");
+  await expect(list.locator("button.chat")).toHaveCount(3);
+
+  await list.getByRole("button", { name: /Mara Muster/ }).first().click();
+  await expect(page.getByText("Grüße vom Meer 👍")).toBeVisible();
+  await expect(page.locator(".day").first()).toBeVisible();
+  await expect(page.locator(".bubble.mine").first()).toBeVisible(); // "me" comes from the download's profile
+  await expect(page.locator(".att.picture, .att.sticker").first()).toBeVisible(); // the photo, shown from the capsule
+  await expect(page.locator(".timeline button").first()).toBeVisible();
+  await page.screenshot({ path: "test-results/viewer-chat.png", fullPage: true });
+
+  await page.getByRole("tab", { name: "Search" }).click();
+  await page.getByRole("searchbox", { name: "Search all chats" }).fill("meer");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.locator(".hits mark")).toHaveText("Meer");
+  await page.locator(".hit").first().click();
+  await expect(page.locator(".bubble.marked")).toContainText("Grüße vom Meer");
+
+  await page.getByRole("button", { name: "Photos and videos" }).click();
+  await page.locator(".gallery .thumb").first().click();
+  await expect(page.getByRole("dialog").locator("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.screenshot({ path: "test-results/viewer-phone-dark.png", fullPage: true });
 
   expect(errors).toEqual([]);
   expect(external).toEqual([]);

@@ -5,7 +5,7 @@ account and without the internet. The counterpart of
 [whatsapp-archive-explorer](https://github.com/nmehlei/whatsapp-archive-explorer).
 
 > [!WARNING]
-> **Early state.** The guided setup and the capsule work; there is no chat viewer yet. Nothing has been checked
+> **Early state.** The guided setup, the capsule and a chat viewer work. Nothing has been checked
 > against a real Facebook download, Meta's menu names are unverified, and support for the encrypted-chats download
 > is provisional. Your downloads are always kept unchanged, so a later version can read them again.
 
@@ -33,6 +33,14 @@ link it prints in the terminal (it carries a one-time key).
 > [!IMPORTANT]
 > A capsule is an **unencrypted** copy of your private chats. Keep it on an encrypted disk (FileVault,
 > BitLocker, LUKS), not in a shared or cloud-synced folder, and keep the recovery keys safe.
+
+## Reading your chats
+
+Once the capsule holds chats, the page opens on them: a chat list with a filter, the chat with day dividers,
+photos, videos and files from the capsule, reactions, calls and unsent messages; a search across all chats
+(from me or others, date range, only with photos or files), a search and a jump-to-date inside a chat, a month
+timeline and a gallery. Links and online files that were shared are shown as saved text and never loaded. If
+the download does not say who you are, the page asks once. Videos and sounds load only when you press them.
 
 How the capsule is built is described in the `FORMAT.md` inside every capsule.
 

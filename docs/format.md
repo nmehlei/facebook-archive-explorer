@@ -18,3 +18,9 @@ bytes written as one character each. Owner: `profile_information.json` → `prof
 **Open until a real download is available:** all field names; whether anything links a chat of one kind to the
 other (they are never merged); whether long encrypted chats are split into several files (parts would show as
 separate chats).
+
+## Search index (a cache, not a format to keep)
+
+`<user cache>/facebook-archive-explorer/<capsule id>.sqlite`: tables `meta`, `chats`, `messages` and the FTS5 table
+`messages_fts` (`unicode61 remove_diacritics 2`, prefix 2 and 3). It is rebuilt from `data/` when
+`meta.generation` or `meta.schema` differs; deleting it is always safe. The capsule never depends on it.
