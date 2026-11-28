@@ -10,6 +10,7 @@ A copy of Facebook chats that can be read without Facebook and without the progr
 | `capsule.json` | `formatVersion`, `capsuleId`, `generation`, `imports[]` |
 | `originals/<import>/zip/<n>/…` | ZIP files from Meta, exactly as downloaded |
 | `originals/<import>/dir/<n>/…` | unpacked folders that were imported |
+| `guide.json` | progress of the guided setup: `done[]`, `copiedUtc`, `copiedTo` |
 | `data/index.json` | list of chats |
 | `data/chats/NNNNNN.json` | one chat with all its messages |
 | `data/report.json` | counts: what was read and what is missing |

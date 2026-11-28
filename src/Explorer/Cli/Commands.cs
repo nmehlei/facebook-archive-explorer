@@ -158,7 +158,7 @@ internal static partial class Commands
         return 1;
     }
 
-    [GeneratedRegex(@"^(capsule\.json|FORMAT\.md|checksums\.sha256|data/(index|report)\.json|data/chats/\d+\.json|media/[0-9a-f]{2}/[0-9a-f]{64}(\.[a-z0-9]+)?)$")]
+    [GeneratedRegex(@"^(capsule\.json|FORMAT\.md|checksums\.sha256|guide\.json|data/(index|report)\.json|data/chats/\d+\.json|media/[0-9a-f]{2}/[0-9a-f]{64}(\.[a-z0-9]+)?)$")]
     private static partial Regex OwnPath();
 
     [GeneratedRegex(@"^originals/\d+-[0-9a-f]{8}/")]

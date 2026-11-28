@@ -37,6 +37,23 @@ public static class Checksums
                 entries[path] = HashFile(Path.Combine(root, path));
             }
         }
+        Save(root, generation, entries);
+    }
+
+    /// <summary>Records one file the program changed itself. Every other hash stays, so damage stays visible.</summary>
+    public static void Set(string root, string relativePath)
+    {
+        var entries = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (path, hash) in Read(root))
+        {
+            entries[path] = hash;
+        }
+        entries[relativePath] = HashFile(Path.Combine(root, relativePath));
+        Save(root, Generation(root), entries);
+    }
+
+    private static void Save(string root, int generation, SortedDictionary<string, string> entries)
+    {
         var text = new StringBuilder().Append(GenerationPrefix).Append(generation).Append('\n');
         foreach (var (path, hash) in entries)
         {

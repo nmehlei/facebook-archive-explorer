@@ -118,7 +118,7 @@ public sealed class CapsuleStore : IDisposable
         var known = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (path, hash) in Checksums.Read(Root))
         {
-            if (path.StartsWith("app/", StringComparison.Ordinal))
+            if (path.StartsWith("app/", StringComparison.Ordinal) || path == "guide.json")
             {
                 known[path] = hash;
             }
