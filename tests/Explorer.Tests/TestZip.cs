@@ -17,6 +17,12 @@ internal static class TestZip
     }
 }
 
+internal static class Disk
+{
+    /// <summary>Tests must not depend on how full this machine's disk happens to be.</summary>
+    public static long Plenty(string folder) => long.MaxValue;
+}
+
 internal sealed class TempDir : IDisposable
 {
     public string Path { get; } = Directory.CreateTempSubdirectory("fae-").FullName;

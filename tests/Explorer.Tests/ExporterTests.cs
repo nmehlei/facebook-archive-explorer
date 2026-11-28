@@ -10,7 +10,7 @@ public sealed class ExporterTests : IDisposable
     public ExporterTests()
     {
         _store = CapsuleStore.OpenOrCreate(_dir["capsule"]);
-        new Importer(_store).Import([TestZip.Create(_dir["a.zip"],
+        new Importer(_store, Disk.Plenty).Import([TestZip.Create(_dir["a.zip"],
             ("messages/inbox/a_1/message_1.json", """{"messages":[{"sender_name":"A","timestamp_ms":1}]}"""))]);
     }
 
@@ -23,7 +23,7 @@ public sealed class ExporterTests : IDisposable
     [Fact]
     public void Export_CopyPassesCheck_AndCanBeOpened()
     {
-        Assert.True(Exporter.Export(_store, _dir["copy"]).Ok);
+        Assert.True(Exporter.Export(_store, _dir["copy"], Disk.Plenty).Ok);
 
         Assert.True(Checksums.Check(_dir["copy"]).Ok);
         using var copy = CapsuleStore.Open(_dir["copy"]);
@@ -36,7 +36,7 @@ public sealed class ExporterTests : IDisposable
     {
         File.AppendAllText(Path.Combine(_store.Root, "data/index.json"), " ");
 
-        Assert.Throws<CapsuleException>(() => Exporter.Export(_store, _dir["copy"]));
+        Assert.Throws<CapsuleException>(() => Exporter.Export(_store, _dir["copy"], Disk.Plenty));
         Assert.False(Directory.Exists(_dir["copy"]));
     }
 
@@ -46,13 +46,13 @@ public sealed class ExporterTests : IDisposable
         Directory.CreateDirectory(_dir["copy"]);
         File.WriteAllText(_dir["copy/mine.txt"], "x");
 
-        Assert.Throws<CapsuleException>(() => Exporter.Export(_store, _dir["copy"]));
+        Assert.Throws<CapsuleException>(() => Exporter.Export(_store, _dir["copy"], Disk.Plenty));
         Assert.Single(Directory.GetFileSystemEntries(_dir["copy"]));
     }
 
     [Fact]
     public void TargetInsideCapsule_IsRefused() =>
-        Assert.Throws<CapsuleException>(() => Exporter.Export(_store, Path.Combine(_store.Root, "copy")));
+        Assert.Throws<CapsuleException>(() => Exporter.Export(_store, Path.Combine(_store.Root, "copy"), Disk.Plenty));
 
     [Fact]
     public void NotEnoughSpace_IsRefused()

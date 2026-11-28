@@ -19,7 +19,7 @@ public sealed class ImporterTests : IDisposable
 
     private string In(string relative) => Path.Combine(_store.Root, relative);
 
-    private ImportResult Import(params string[] paths) => new Importer(_store).Import(paths);
+    private ImportResult Import(params string[] paths) => new Importer(_store, Disk.Plenty).Import(paths);
 
     private static string Messages(params string[] messages) =>
         $$"""{"participants":[{"name":"Anna"}],"title":"Anna","messages":[{{string.Join(',', messages)}}]}""";
