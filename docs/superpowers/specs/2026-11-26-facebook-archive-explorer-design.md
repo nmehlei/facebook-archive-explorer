@@ -1,6 +1,6 @@
 # Facebook Archive Explorer — design
 
-Date: 2026-11-26 · Status: waiting for approval
+Date: 2026-11-26 · Status: approved 2026-11-28
 
 Items marked **(call)** were decided while writing and have not been discussed yet.
 
