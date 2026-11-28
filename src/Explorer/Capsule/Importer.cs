@@ -1,0 +1,346 @@
+using System.Security.Cryptography;
+using FacebookArchive.Import;
+
+namespace FacebookArchive.Capsule;
+
+public sealed record ImportResult(bool AlreadyPresent, ImportReport Report);
+
+/// <summary>
+/// Adds downloads to the capsule. An import copies the files unchanged into originals/ and then rebuilds data/ and
+/// media/ from every original, so merging is deterministic and a better reader can redo it at any time.
+/// </summary>
+public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes = null)
+{
+    private const long SpareBytes = 500L * 1024 * 1024;
+
+    private readonly Func<string, long> _freeBytes = freeBytes ?? (path => new DriveInfo(path).AvailableFreeSpace);
+
+    private sealed record Input(bool IsZip, string FullPath, List<(string Relative, string Source, long Bytes, string Sha256)> Files);
+
+    private string In(string relative) => Path.Combine(store.Root, relative);
+
+    public ImportResult Import(IReadOnlyList<string> paths)
+    {
+        var known = store.Manifest.Imports.SelectMany(i => i.Files).Select(f => f.Sha256).ToHashSet(StringComparer.Ordinal);
+        var inputs = paths
+            .Select((path, index) => Inspect(path, index + 1))
+            .Where(input => !input.Files.All(f => known.Contains(f.Sha256)))
+            .ToList();
+        if (inputs.Count == 0)
+        {
+            return new(true, ReadReport());
+        }
+
+        var needed = 2 * inputs.Sum(i => i.Files.Sum(f => f.Bytes)) + SpareBytes;
+        if (_freeBytes(store.Root) < needed)
+        {
+            throw new CapsuleException($"not enough free space: about {needed / (1024 * 1024)} MB are needed");
+        }
+
+        var number = store.Manifest.Imports.Count + 1;
+        string id;
+        do
+        {
+            id = $"{number++:D4}-{inputs[0].Files[0].Sha256[..8]}";
+        }
+        while (Directory.Exists(In($"originals/{id}")));
+
+        var added = false;
+        try
+        {
+            var files = CopyOriginals(id, inputs);
+            added = true;
+            var entry = new ImportEntry(id, DateTimeOffset.UtcNow, files);
+            return new(false, Rebuild(store.Manifest with { Imports = [.. store.Manifest.Imports, entry] }));
+        }
+        catch
+        {
+            // not committed: take the new original out again (after a crash, recovery does this)
+            if (added && store.Manifest.Imports.All(i => i.Id != id))
+            {
+                Directory.Delete(In($"originals/{id}"), recursive: true);
+            }
+            throw;
+        }
+        finally
+        {
+            DeleteStaging();
+        }
+    }
+
+    /// <summary>Re-reads every original, e.g. with a newer version of this program.</summary>
+    public ImportReport Rebuild()
+    {
+        try
+        {
+            return Rebuild(store.Manifest);
+        }
+        finally
+        {
+            DeleteStaging();
+        }
+    }
+
+    public ImportReport ReadReport()
+    {
+        var file = In("data/report.json");
+        return File.Exists(file)
+            ? System.Text.Json.JsonSerializer.Deserialize<ImportReport>(File.ReadAllText(file), CapsuleStore.Json)!
+            : new(0, 0, new Dictionary<int, int>(), null, null, 0, 0, 0, 0, 0, 0,
+                new Dictionary<string, int>(), new Dictionary<string, int>(), 0, 0, []);
+    }
+
+    /// <summary>Checks one input completely before anything is written.</summary>
+    private Input Inspect(string path, int number)
+    {
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var isFolder = Directory.Exists(full);
+        if (!isFolder && !(File.Exists(full) && full.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new CapsuleException($"input {number} is not a ZIP file or a folder");
+        }
+        if (Contains(store.Root, full) || (isFolder && Contains(full, store.Root)))
+        {
+            throw new CapsuleException($"input {number} and the capsule must not contain each other");
+        }
+        if (isFolder && Directory.EnumerateFiles(full).Any(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new CapsuleException($"input {number} is a folder with ZIP files — give the ZIP files themselves");
+        }
+
+        try
+        {
+            using var set = DownloadSet.Open([full]);
+            set.Verify();
+            var files = isFolder
+                ? set.Entries.Select(e => (e.Path, Path.Combine(full, e.Path))).ToList()
+                : [(Path.GetFileName(full), full)];
+            if (files.Count == 0 || set.Entries.Count == 0)
+            {
+                throw new CapsuleException($"input {number} is empty");
+            }
+            return new Input(!isFolder, full,
+                [.. files.Select(f => (f.Item1, f.Item2, new FileInfo(f.Item2).Length, Checksums.HashFile(f.Item2)))]);
+        }
+        catch (InvalidDataException)
+        {
+            throw new CapsuleException($"input {number} is damaged or incomplete — download it again");
+        }
+    }
+
+    private static bool Contains(string folder, string path) =>
+        path == folder || path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
+    private List<OriginalFile> CopyOriginals(string id, List<Input> inputs)
+    {
+        var staging = In(".staging/original");
+        CapsuleStore.CreatePrivateDirectory(In(".staging"));
+        CapsuleStore.CreatePrivateDirectory(staging);
+        File.WriteAllText(Path.Combine(staging, CapsuleStore.PendingMarker), "");
+
+        var files = new List<OriginalFile>();
+        for (var k = 0; k < inputs.Count; k++)
+        {
+            foreach (var (relative, source, bytes, sha) in inputs[k].Files)
+            {
+                var inside = $"{(inputs[k].IsZip ? "zip" : "dir")}/{k}/{relative}";
+                var target = Path.Combine(staging, inside);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(source, target);
+                if (Checksums.HashFile(target) != sha)
+                {
+                    throw new CapsuleException("a file changed or was damaged while copying — try again");
+                }
+                files.Add(new OriginalFile($"originals/{id}/{inside}", bytes, sha));
+            }
+        }
+        Directory.Move(staging, In($"originals/{id}"));
+        return files;
+    }
+
+    private ImportReport Rebuild(Manifest manifest)
+    {
+        VerifyOriginals(manifest);
+        var sets = new List<DownloadSet>();
+        var newMedia = new List<string>();
+        var committed = false;
+        try
+        {
+            var counts = new ImportCounts();
+            var chats = new List<List<Chat>>();
+            var summaries = new List<ImportSummary>();
+            string? owner = null;
+            foreach (var import in manifest.Imports)
+            {
+                var set = OpenImport(import.Id);
+                sets.Add(set);
+                counts.SkippedEntries += set.SkippedEntries;
+                owner = RegularReader.ReadOwnerName(set) ?? owner;
+                List<Chat> read = [.. RegularReader.Read(set, counts), .. E2eeReader.Read(set, counts)];
+                chats.Add(read);
+                summaries.Add(Summarise(import.Id, set, read));
+            }
+
+            var stored = new Dictionary<Entry, (string Path, long Bytes)>(ReferenceEqualityComparer.Instance);
+            for (var i = 0; i < chats.Count; i++)
+            {
+                var own = sets[i];
+                List<DownloadSet> search = [own, .. sets.AsEnumerable().Reverse().Where(s => s != own)];
+                chats[i] = [.. chats[i].Select(c => Resolve(c, search, stored, newMedia))];
+            }
+
+            var merged = Merger.Merge([.. chats]);
+            var generation = manifest.Generation + 1;
+            var staged = In(".staging/data");
+            CapsuleStore.CreatePrivateDirectory(In(".staging"));
+            var report = DataWriter.Write(staged, generation, owner, merged, counts, summaries);
+            store.Commit(manifest with { Generation = generation }, staged);
+            committed = true;
+
+            RemoveUnreferencedMedia(merged);
+            return report;
+        }
+        finally
+        {
+            sets.ForEach(s => s.Dispose());
+            if (!committed)
+            {
+                newMedia.ForEach(File.Delete);
+            }
+        }
+    }
+
+    /// <summary>Rebuilding from a damaged original would silently lose messages, so refuse.</summary>
+    private void VerifyOriginals(Manifest manifest)
+    {
+        var bad = manifest.Imports
+            .SelectMany(i => i.Files)
+            .Count(f => !File.Exists(In(f.Path)) || Checksums.HashFile(In(f.Path)) != f.Sha256);
+        // a new import's files are not committed yet but are verified the same way
+        if (bad > 0)
+        {
+            throw new CapsuleException($"{bad} original file(s) are missing or damaged — restore them from your second copy");
+        }
+    }
+
+    private DownloadSet OpenImport(string id)
+    {
+        var parts = new List<string>();
+        foreach (var kind in new[] { "zip", "dir" })
+        {
+            var folder = In($"originals/{id}/{kind}");
+            if (!Directory.Exists(folder))
+            {
+                continue;
+            }
+            foreach (var numbered in Directory.GetDirectories(folder).Order(StringComparer.Ordinal))
+            {
+                parts.AddRange(kind == "zip" ? Directory.GetFiles(numbered) : [numbered]);
+            }
+        }
+        return DownloadSet.Open(parts);
+    }
+
+    private static ImportSummary Summarise(string id, DownloadSet set, List<Chat> chats)
+    {
+        var regular = chats.Any(c => c.Source == SourceKind.Regular);
+        var encrypted = chats.Any(c => c.Source == SourceKind.E2ee);
+        var kind = (regular, encrypted) switch
+        {
+            (true, true) => "mixed",
+            (true, false) => "regular",
+            (false, true) => "e2ee",
+            _ => RegularReader.IsHtmlDownload(set) ? "html" : "unread",
+        };
+        var messages = chats.SelectMany(c => c.Messages).ToList();
+        var (first, last) = DataWriter.Range(messages);
+        return new(id, kind, chats.Count, messages.Count, first, last);
+    }
+
+    private Chat Resolve(Chat chat, List<DownloadSet> search, Dictionary<Entry, (string, long)> stored, List<string> newMedia)
+    {
+        Attachment Place(Attachment attachment)
+        {
+            var entry = search.Select(s => s.Find(attachment.Ref, chat.BaseDir)).FirstOrDefault(e => e is not null);
+            if (entry is null)
+            {
+                return attachment;
+            }
+            if (!stored.TryGetValue(entry, out var placed))
+            {
+                stored[entry] = placed = Store(entry, newMedia);
+            }
+            return attachment with { MediaPath = placed.Item1, Bytes = placed.Item2 };
+        }
+
+        return chat with
+        {
+            Messages = [.. chat.Messages.Select(m =>
+                m.Attachments.Count == 0 ? m : m with { Attachments = [.. m.Attachments.Select(Place)] })],
+        };
+    }
+
+    /// <summary>Writes an attachment under its SHA-256; the entry name only supplies a harmless extension.</summary>
+    private (string, long) Store(Entry entry, List<string> newMedia)
+    {
+        CapsuleStore.CreatePrivateDirectory(In(".staging"));
+        var temporary = In(".staging/media.tmp");
+        long bytes;
+        using (var source = entry.Open())
+        using (var target = File.Create(temporary))
+        {
+            source.CopyTo(target);
+            bytes = target.Length;
+        }
+        var hash = Checksums.HashFile(temporary);
+        var extension = Path.GetExtension(entry.Path).ToLowerInvariant();
+        if (extension.Length is < 2 or > 9 || !extension[1..].All(char.IsAsciiLetterOrDigit))
+        {
+            extension = "";
+        }
+        var relative = $"media/{hash[..2]}/{hash}{extension}";
+        var path = In(relative);
+        if (!File.Exists(path))
+        {
+            CapsuleStore.CreatePrivateDirectory(Path.GetDirectoryName(path)!);
+            File.Move(temporary, path);
+            newMedia.Add(path);
+        }
+        else if (Checksums.HashFile(path) != hash)
+        {
+            File.Move(temporary, path, overwrite: true);
+        }
+        return (relative, bytes);
+    }
+
+    private void RemoveUnreferencedMedia(IReadOnlyList<MergedChat> chats)
+    {
+        var used = chats
+            .SelectMany(c => c.Messages)
+            .SelectMany(m => m.Attachments)
+            .Select(a => a.MediaPath)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+        var removed = false;
+        foreach (var file in Directory.GetFiles(In("media"), "*", SearchOption.AllDirectories))
+        {
+            if (!used.Contains(Path.GetRelativePath(store.Root, file).Replace(Path.DirectorySeparatorChar, '/')))
+            {
+                File.Delete(file);
+                removed = true;
+            }
+        }
+        if (removed)
+        {
+            store.RefreshChecksums();
+        }
+    }
+
+    private void DeleteStaging()
+    {
+        if (Directory.Exists(In(".staging")))
+        {
+            Directory.Delete(In(".staging"), recursive: true);
+        }
+    }
+}

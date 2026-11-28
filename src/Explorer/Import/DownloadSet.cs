@@ -3,7 +3,7 @@ using System.IO.Compression;
 namespace FacebookArchive.Import;
 
 /// <summary>One file of a download. <see cref="Path"/> uses '/' and is only ever a lookup key, never a write target.</summary>
-public sealed record Entry(string Path, long Length, Func<Stream> Open);
+public sealed record Entry(string Path, long Length, Func<Stream> Open, uint? Crc32 = null);
 
 /// <summary>
 /// ZIP parts and unpacked folders of one download seen as a single read-only tree. ZIPs are untrusted: they are
@@ -74,6 +74,41 @@ public sealed class DownloadSet : IDisposable
         return matches.Count > 0 && matches.All(m => m.Length == matches[0].Length) ? matches[0] : null;
     }
 
+    /// <summary>Reads every ZIP entry: the runtime does not check CRCs, and a damaged download must be noticed now.</summary>
+    public void Verify()
+    {
+        var buffer = new byte[81920];
+        foreach (var entry in Entries.Where(e => e.Crc32 is not null))
+        {
+            using var stream = entry.Open();
+            var crc = uint.MaxValue;
+            long length = 0;
+            int read;
+            while ((read = stream.Read(buffer)) > 0)
+            {
+                length += read;
+                foreach (var b in buffer.AsSpan(0, read))
+                {
+                    crc = CrcTable[(byte)(crc ^ b)] ^ (crc >> 8);
+                }
+            }
+            if (length != entry.Length || ~crc != entry.Crc32)
+            {
+                throw new InvalidDataException("a file inside the ZIP is damaged");
+            }
+        }
+    }
+
+    private static readonly uint[] CrcTable = [.. Enumerable.Range(0, 256).Select(i =>
+    {
+        var c = (uint)i;
+        for (var bit = 0; bit < 8; bit++)
+        {
+            c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+        }
+        return c;
+    })];
+
     public void Dispose()
     {
         foreach (var archive in _archives)
@@ -92,14 +127,14 @@ public sealed class DownloadSet : IDisposable
         && !(path.Length > 1 && path[1] == ':')
         && !path.Split('/').Contains("..");
 
-    private void Add(string path, long length, Func<Stream> open)
+    private void Add(string path, long length, Func<Stream> open, uint? crc = null)
     {
         if (!IsSafe(path))
         {
             SkippedEntries++;
             return;
         }
-        _byPath.TryAdd(path, new Entry(path, length, open));
+        _byPath.TryAdd(path, new Entry(path, length, open, crc));
     }
 
     private void AddZip(string path)
@@ -112,7 +147,7 @@ public sealed class DownloadSet : IDisposable
             if (!name.EndsWith('/'))
             {
                 // ZipArchive itself refuses to yield more than the declared length, so zip bombs are bounded by it
-                Add(name, entry.Length, entry.Open);
+                Add(name, entry.Length, entry.Open, entry.Crc32);
             }
         }
     }
