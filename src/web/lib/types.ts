@@ -60,3 +60,41 @@ export interface Listing {
   parent: string | null;
   entries: { name: string; path: string; folder: boolean; bytes: number }[];
 }
+
+export interface ChatSummary {
+  id: number;
+  title: string;
+  source: string;
+  messageCount: number;
+  firstMs: number | null;
+  lastMs: number | null;
+  lastPreview: string | null;
+}
+
+export interface Attachment {
+  kind: string;
+  ref: string;
+  url: string | null;
+  bytes: number;
+  remote: boolean;
+}
+
+export interface Message {
+  id: number;
+  ts: number;
+  sender: string;
+  mine: boolean;
+  text: string | null;
+  type: string | null;
+  unsent: boolean;
+  callSeconds: number | null;
+  share: { link: string | null; text: string | null } | null;
+  reactions: { actor: string; emoji: string }[];
+  attachments: Attachment[];
+}
+
+export interface Page<T> {
+  items: T[];
+  hasMoreBefore: boolean;
+  hasMoreAfter: boolean;
+}

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CapsuleSetup } from "@/components/CapsuleSetup";
+import { ChatList } from "@/components/ChatList";
+import { ChatView } from "@/components/ChatView";
 import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
 import { translator, type Key, type Locale } from "@/lib/i18n";
-import type { Job, State } from "@/lib/types";
+import type { ChatSummary, Job, State } from "@/lib/types";
 
 export default function Page() {
   const [locale, setLocale] = useState<Locale>("en");
@@ -16,6 +18,10 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [changing, setChanging] = useState(false);
+  const [tab, setTab] = useState<"chats" | "guide" | null>(null);
+  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [filter, setFilter] = useState("");
+  const [chat, setChat] = useState<ChatSummary | null>(null);
   const t = useMemo(() => translator(locale), [locale]);
 
   useEffect(() => {
@@ -71,9 +77,24 @@ export default function Page() {
   const load = useCallback((dir: string | null) => api!.browse(dir), [api]);
   const capsule = state?.capsule ?? null;
   const setup = state !== null && (capsule === null || !capsule.available || changing);
+  const readable = (capsule?.report?.chats ?? 0) > 0;
+  const shown = tab ?? (readable ? "chats" : "guide");
+  const imports = capsule?.imports ?? 0;
+
+  useEffect(() => {
+    // the chat list follows the capsule: new after an import, empty while it is being changed
+    if (!api || shown !== "chats" || !readable || running || setup) {
+      return;
+    }
+    let live = true;
+    api.chats(filter).then((list) => live && setChats(list), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, shown, readable, running, setup, filter, imports]);
 
   return (
-    <main>
+    <main className={shown === "chats" && readable ? "wide" : undefined}>
       <header>
         <div>
           <h1>{t("appName")}</h1>
@@ -105,7 +126,23 @@ export default function Page() {
             )}
             {error && <p className="banner failed" role="alert">{t("failed", { error })}</p>}
             <JobBanner job={state.job} t={t} />
-            {capsule?.available && !setup && (
+            {capsule?.available && !setup && readable && (
+              <div className="tabs" role="tablist">
+                <button role="tab" aria-selected={shown === "chats"} onClick={() => setTab("chats")}>{t("tabChats")}</button>
+                <button role="tab" aria-selected={shown === "guide"} onClick={() => setTab("guide")}>{t("tabGuide")}</button>
+              </div>
+            )}
+            {capsule?.available && !setup && shown === "chats" && readable && (
+              <div className={chat ? "viewer has-chat" : "viewer"}>
+                <ChatList t={t} locale={locale} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={setChat} />
+                {chat ? (
+                  <ChatView api={api} chat={chat} t={t} locale={locale} onBack={() => setChat(null)} />
+                ) : (
+                  <p className="muted pick">{t("pickChat")}</p>
+                )}
+              </div>
+            )}
+            {capsule?.available && !setup && shown === "guide" && (
               <>
                 <p className="where">
                   {t("capsuleAt")} <span className="path">{capsule.path}</span>{" "}

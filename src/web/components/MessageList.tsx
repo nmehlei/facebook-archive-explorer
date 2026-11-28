@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { formatDay, formatDuration, formatTime, rowsOf } from "@/lib/format";
+import type { Key, Translate } from "@/lib/i18n";
+import type { Attachment, Message } from "@/lib/types";
+
+interface Props {
+  t: Translate;
+  locale: string;
+  messages: Message[];
+  loadMedia: (url: string) => Promise<string>;
+  onSave?: (url: string, name: string) => void;
+}
+
+export function MessageList({ t, locale, messages, loadMedia, onSave }: Props) {
+  const group = new Set(messages.map((m) => m.sender)).size > 2;
+  return (
+    <ol className="messages">
+      {rowsOf(messages, group).map((row) =>
+        row.kind === "day" ? (
+          <li key={row.key} className="day"><span>{formatDay(row.ts, locale)}</span></li>
+        ) : (
+          <Bubble key={row.message.id} t={t} locale={locale} message={row.message} showSender={row.showSender} loadMedia={loadMedia} onSave={onSave} />
+        ),
+      )}
+    </ol>
+  );
+}
+
+function Bubble({ t, locale, message, showSender, loadMedia, onSave }: Omit<Props, "messages"> & { message: Message; showSender: boolean }) {
+  return (
+    <li className={`bubble ${message.mine ? "mine" : "theirs"}`} data-id={message.id}>
+      {showSender && <div className="sender">{message.sender}</div>}
+      {message.unsent && <div className="note">{t("unsent")}</div>}
+      {message.callSeconds !== null && <div className="note">{t("call", { duration: formatDuration(message.callSeconds) })}</div>}
+      {message.attachments.map((attachment, i) => (
+        <AttachmentView key={i} t={t} attachment={attachment} loadMedia={loadMedia} onSave={onSave} />
+      ))}
+      {message.share && (
+        <div className="share">
+          <div className="muted">{t("sharedLink")}</div>
+          {message.share.link && <div className="path">{message.share.link}</div>}
+          {message.share.text && <div>{message.share.text}</div>}
+        </div>
+      )}
+      {message.text && <div className="text">{message.text}</div>}
+      {message.reactions.length > 0 && (
+        <div className="reactions">
+          {message.reactions.map((r, i) => <span key={i} title={r.actor}>{r.emoji}</span>)}
+        </div>
+      )}
+      <div className="time muted">{formatTime(message.ts, locale)}</div>
+    </li>
+  );
+}
+
+function AttachmentView({ t, attachment, loadMedia, onSave }: {
+  t: Translate; attachment: Attachment; loadMedia: (url: string) => Promise<string>; onSave?: (url: string, name: string) => void;
+}) {
+  if (attachment.remote) {
+    return <div className="att missing"><div>{t("remoteSaved")}</div><div className="path">{attachment.ref}</div></div>;
+  }
+  if (attachment.url === null) {
+    return <div className="att missing">{t("fileMissing")}</div>;
+  }
+  const url = attachment.url;
+  switch (attachment.kind) {
+    case "photo":
+    case "gif":
+    case "sticker":
+      return <Picture url={url} loadMedia={loadMedia} sticker={attachment.kind === "sticker"} />;
+    case "video":
+    case "audio":
+      return <Player t={t} kind={attachment.kind} url={url} loadMedia={loadMedia} />;
+    default:
+      return (
+        <button className="att file" onClick={() => onSave?.(url, attachment.ref.split("/").pop() || "file")}>
+          {t("saveFile")}: {attachment.ref.split("/").pop()}
+        </button>
+      );
+  }
+}
+
+function useMedia(url: string, load: (url: string) => Promise<string>, enabled: boolean) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    let live = true;
+    load(url).then((blob) => live && setSrc(blob), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [url, load, enabled]);
+  return src;
+}
+
+function Picture({ url, loadMedia, sticker }: { url: string; loadMedia: (url: string) => Promise<string>; sticker: boolean }) {
+  const src = useMedia(url, loadMedia, true);
+  return src ? <img className={sticker ? "att sticker" : "att picture"} src={src} alt="" /> : <div className="att placeholder" />;
+}
+
+/** Videos and sounds can be large: loaded only when asked for. */
+function Player({ t, kind, url, loadMedia }: { t: Translate; kind: "video" | "audio"; url: string; loadMedia: (url: string) => Promise<string> }) {
+  const [wanted, setWanted] = useState(false);
+  const src = useMedia(url, loadMedia, wanted);
+  if (!wanted) {
+    return <button className="att file" onClick={() => setWanted(true)}>{t("loadMedia", { kind: t(`kind_${kind}` as Key) })}</button>;
+  }
+  if (!src) {
+    return <div className="att placeholder" />;
+  }
+  return kind === "video" ? <video className="att picture" src={src} controls /> : <audio className="att" src={src} controls />;
+}

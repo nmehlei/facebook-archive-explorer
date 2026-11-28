@@ -1,0 +1,115 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ChatList } from "./ChatList";
+import { ChatView } from "./ChatView";
+import { MessageList } from "./MessageList";
+import { messages as texts, translator } from "@/lib/i18n";
+import type { Attachment, ChatSummary, Message } from "@/lib/types";
+
+afterEach(cleanup);
+
+const t = translator("en");
+const day = (d: number, h = 12) => new Date(2024, 0, d, h, 0, 0).getTime();
+
+function msg(id: number, ts: number, sender: string, patch: Partial<Message> = {}): Message {
+  return { id, ts, sender, mine: sender === "Me", text: `text ${id}`, type: null, unsent: false, callSeconds: null, share: null, reactions: [], attachments: [], ...patch };
+}
+
+function list(items: Message[], loadMedia = vi.fn(() => Promise.resolve("blob:x"))) {
+  return { loadMedia, ...render(<MessageList t={t} locale="en" messages={items} loadMedia={loadMedia} />) };
+}
+
+const photo = (url: string | null, patch: Partial<Attachment> = {}): Attachment => ({ kind: "photo", ref: "a.jpg", url, bytes: 1, remote: false, ...patch });
+
+describe("message list", () => {
+  it("renders day dividers and names senders once per run in a group", () => {
+    const { container } = list([
+      msg(1, day(1), "Ann"), msg(2, day(1, 13), "Ann"), msg(3, day(1, 14), "Bob"), msg(4, day(2), "Me"),
+    ]);
+
+    expect(container.querySelectorAll(".day")).toHaveLength(2);
+    expect(container.querySelectorAll(".sender")).toHaveLength(2); // Ann once, Bob once; Me never
+    expect(screen.getAllByText("Ann")).toHaveLength(1);
+  });
+
+  it("gives unsent, call and missing-file messages their own text", () => {
+    list([
+      msg(1, day(1), "Ann", { text: null, unsent: true }),
+      msg(2, day(1, 13), "Ann", { text: null, type: "Call", callSeconds: 245 }),
+      msg(3, day(1, 14), "Ann", { text: null, attachments: [photo(null)] }),
+    ]);
+
+    expect(screen.getByText(t("unsent"))).toBeTruthy();
+    expect(screen.getByText(t("call", { duration: "4 min 5 s" }))).toBeTruthy();
+    expect(screen.getByText(t("fileMissing"))).toBeTruthy();
+  });
+
+  it("shows a shared link as text, never as an anchor", () => {
+    const { container } = list([msg(1, day(1), "Ann", { share: { link: "https://example.invalid/page", text: "a title" } })]);
+
+    expect(screen.getByText("https://example.invalid/page")).toBeTruthy();
+    expect(container.querySelector("a")).toBeNull();
+  });
+
+  it("loads only files that are in the capsule, never a remote reference", async () => {
+    const loadMedia = vi.fn(() => Promise.resolve("blob:x"));
+    const { container } = list([
+      msg(1, day(1), "Ann", { text: null, attachments: [photo("/media/ab/x.jpg"), photo(null, { ref: "https://example.invalid/r.jpg", remote: true })] }),
+    ], loadMedia);
+
+    await waitFor(() => expect(container.querySelector("img")).not.toBeNull());
+    expect(loadMedia).toHaveBeenCalledTimes(1);
+    expect(loadMedia).toHaveBeenCalledWith("/media/ab/x.jpg");
+    expect(screen.getByText(t("remoteSaved"))).toBeTruthy();
+  });
+
+  it("shows reactions", () => {
+    list([msg(1, day(1), "Ann", { reactions: [{ actor: "Bob", emoji: "👍" }] })]);
+
+    expect(screen.getByTitle("Bob").textContent).toContain("👍");
+  });
+});
+
+const chat = (id: number, title: string): ChatSummary => ({
+  id, title, source: "regular", messageCount: 3, firstMs: day(1), lastMs: day(2), lastPreview: "hello",
+});
+
+describe("chat list", () => {
+  it("lists chats, filters through the callback and selects", () => {
+    const onSelect = vi.fn();
+    const onFilter = vi.fn();
+    render(<ChatList t={t} locale="en" chats={[chat(1, "Crew"), chat(2, "Family")]} selected={null} filter="" onFilter={onFilter} onSelect={onSelect} />);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "fam" } });
+    fireEvent.click(screen.getByText("Family"));
+
+    expect(onFilter).toHaveBeenCalledWith("fam");
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
+  });
+});
+
+describe("chat view", () => {
+  it("shows the newest page and loads earlier messages before the first one", async () => {
+    const api = {
+      messages: vi.fn()
+        .mockResolvedValueOnce({ items: [msg(11, day(2), "Ann"), msg(12, day(2, 13), "Me")], hasMoreBefore: true, hasMoreAfter: false })
+        .mockResolvedValueOnce({ items: [msg(10, day(1), "Ann")], hasMoreBefore: false, hasMoreAfter: true }),
+      media: vi.fn(),
+    };
+    render(<ChatView api={api as never} chat={chat(1, "Crew")} t={t} locale="en" onBack={vi.fn()} />);
+
+    await screen.findByText("text 12");
+    fireEvent.click(screen.getByText(t("loadEarlier")));
+
+    await screen.findByText("text 10");
+    expect(api.messages).toHaveBeenLastCalledWith(1, { before: 11 });
+    expect(screen.queryByText(t("loadEarlier"))).toBeNull();
+  });
+});
+
+describe("texts", () => {
+  it("has German for every key", () => {
+    expect(Object.keys(texts.de).sort()).toEqual(Object.keys(texts.en).sort());
+    expect(Object.values(texts.de).every((v) => v.length > 0)).toBe(true);
+  });
+});

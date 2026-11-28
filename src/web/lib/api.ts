@@ -1,4 +1,4 @@
-import type { Listing, State, StepId } from "./types";
+import type { ChatSummary, Listing, Message, Page, State, StepId } from "./types";
 
 export class Unauthorized extends Error {}
 
@@ -31,6 +31,30 @@ export function client(token: string) {
     return result;
   }
 
+  /** Media needs the token, which an <img> cannot send: fetch it and show it from a local blob. */
+  const blobs = new Map<string, Promise<string>>();
+  function media(url: string): Promise<string> {
+    let blob = blobs.get(url);
+    if (!blob) {
+      blob = fetch(url, { headers: { "X-Token": token } }).then(async (response) => {
+        if (!response.ok) {
+          throw new Error(response.statusText);
+        }
+        return URL.createObjectURL(await response.blob());
+      });
+      blob.catch(() => blobs.delete(url));
+      blobs.set(url, blob);
+    }
+    return blob;
+  }
+
+  async function save(url: string, name: string) {
+    const link = document.createElement("a");
+    link.href = await media(url);
+    link.download = name;
+    link.click();
+  }
+
   return {
     state: () => call<State>("/api/state"),
     choose: (path: string) => call("/api/capsule", "POST", { path }),
@@ -39,6 +63,13 @@ export function client(token: string) {
     importFiles: (paths: string[]) => call("/api/import", "POST", { paths }),
     exportCopy: (target: string) => call("/api/export", "POST", { target }),
     check: () => call("/api/check", "POST"),
+    chats: (filter: string) => call<ChatSummary[]>(`/api/chats${filter ? `?q=${encodeURIComponent(filter)}` : ""}`),
+    messages: (chat: number, where: { before?: number; after?: number; around?: number; aroundTs?: number }) => {
+      const query = Object.entries(where).map(([k, v]) => `${k}=${v}`).join("&");
+      return call<Page<Message>>(`/api/chats/${chat}/messages${query ? `?${query}` : ""}`);
+    },
+    media,
+    save,
   };
 }
 
