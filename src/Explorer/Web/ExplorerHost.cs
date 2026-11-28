@@ -38,7 +38,7 @@ public static class ExplorerHost
         var expected = Encoding.UTF8.GetBytes(token);
         app.Use(async (context, next) =>
         {
-            if (context.Request.Path.StartsWithSegments("/api")
+            if ((context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/media"))
                 && !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(context.Request.Headers["X-Token"].ToString()), expected))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;

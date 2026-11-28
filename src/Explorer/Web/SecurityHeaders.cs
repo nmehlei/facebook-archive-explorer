@@ -11,7 +11,7 @@ public sealed class SecurityHeaders(RequestDelegate next, UiFiles ui)
         headers.ContentSecurityPolicy =
             "default-src 'self'; " +
             $"script-src 'self'{ui.ScriptHashSources}; " +
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; " +
             "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";

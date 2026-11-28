@@ -31,11 +31,13 @@ internal static class Api
 
         app.MapPost("/api/check", () => Run(state.StartCheck, StatusCodes.Status202Accepted));
 
+        ViewerApi.Map(app, state);
+
         app.MapGet("/api/browse", (string? dir) => Browse(dir, paths));
 
         // "{**path}" so files with an extension (.js, .css) reach the UI too
         app.MapFallback("{**path}", (HttpContext context) =>
-            context.Request.Path.StartsWithSegments("/api") ? Results.NotFound() : ui.Serve(context.Request.Path.Value ?? "/"));
+            context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/media") ? Results.NotFound() : ui.Serve(context.Request.Path.Value ?? "/"));
     }
 
     private static string Required(string? value) =>

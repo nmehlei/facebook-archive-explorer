@@ -1,0 +1,202 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using FacebookArchive.Demo;
+using FacebookArchive.Web;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FacebookArchive.Tests;
+
+public sealed class ViewerApiTests : IAsyncDisposable
+{
+    private const string Token = "test-token";
+    private readonly TempDir _dir = new();
+    private readonly List<WebApplication> _apps = [];
+
+    private AppPaths Paths => new(_dir["settings"], _dir["downloads"], _dir["suggested"], _dir["cache"]);
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var app in _apps)
+        {
+            await app.DisposeAsync();
+        }
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        _dir.Dispose();
+    }
+
+    private async Task<HttpClient> Start(string? capsule, bool token = true, Func<string, long>? free = null)
+    {
+        var app = ExplorerHost.Create(Paths, Token, 0, capsule, free ?? Disk.Plenty);
+        _apps.Add(app);
+        await app.StartAsync();
+        var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        var client = new HttpClient { BaseAddress = new Uri(address) };
+        if (token)
+        {
+            client.DefaultRequestHeaders.Add("X-Token", Token);
+        }
+        return client;
+    }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    private string Capsule(int generation = 1, string? owner = "me")
+    {
+        FakeCapsule.Write(_dir["c"], generation, owner, ("Crew", [
+            new(1000, "me", "Grüße aus Köln", [new { kind = "photo", @ref = "p", mediaPath = "media/ab/x.png", bytes = 8 }]),
+            new(2000, "you", "reply"),
+        ]));
+        Directory.CreateDirectory(_dir["c/media/ab"]);
+        File.WriteAllBytes(_dir["c/media/ab/x.png"], Png);
+        File.WriteAllText(_dir["c/media/ab/evil.html"], "<script>alert(1)</script>");
+        File.WriteAllText(_dir["c/media/ab/evil.svg"], "<svg onload='alert(1)'/>");
+        File.WriteAllText(_dir["c/secret.txt"], "secret");
+        File.CreateSymbolicLink(_dir["c/media/ab/link.png"], _dir["c/secret.txt"]);
+        return _dir["c"];
+    }
+
+    [Fact]
+    public async Task Viewer_NeedsTheToken_ForApiAndMedia()
+    {
+        var client = await Start(Capsule(), token: false);
+
+        foreach (var url in new[] { "/api/chats", "/api/search?q=a", "/api/people", "/media/ab/x.png" })
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(url)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync("/api/me", new { name = "you" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Chats_MessagesAndSearch_Work_AndUmlautsAreFound()
+    {
+        var client = await Start(Capsule());
+
+        var chats = await client.GetFromJsonAsync<JsonElement>("/api/chats");
+        var id = chats[0].GetProperty("id").GetInt64();
+        var messages = await client.GetFromJsonAsync<JsonElement>($"/api/chats/{id}/messages");
+        var search = await client.GetFromJsonAsync<JsonElement>("/api/search?q=koln");
+
+        Assert.Equal("Crew", chats[0].GetProperty("title").GetString());
+        Assert.Equal(2, messages.GetProperty("items").GetArrayLength());
+        Assert.True(messages.GetProperty("items")[0].GetProperty("mine").GetBoolean());
+        Assert.Equal(1, search.GetProperty("total").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("%22")]
+    [InlineData("*")]
+    [InlineData("NEAR%28")]
+    [InlineData("-a")]
+    [InlineData("")]
+    public async Task Search_OddInput_NeverFails(string q)
+    {
+        var client = await Start(Capsule());
+        var id = (await client.GetFromJsonAsync<JsonElement>("/api/chats"))[0].GetProperty("id").GetInt64();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/search?q={q}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/chats/{id}/search?q={q}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Media_ImagesInline_HtmlAndSvgOnlyAsDownloads()
+    {
+        var client = await Start(Capsule());
+
+        var png = await client.GetAsync("/media/ab/x.png");
+        var html = await client.GetAsync("/media/ab/evil.html");
+        var svg = await client.GetAsync("/media/ab/evil.svg");
+
+        Assert.Equal("image/png", png.Content.Headers.ContentType!.MediaType);
+        Assert.Null(png.Content.Headers.ContentDisposition?.DispositionType is "attachment" ? "x" : null);
+        foreach (var r in new[] { html, svg })
+        {
+            Assert.Equal("application/octet-stream", r.Content.Headers.ContentType!.MediaType);
+            Assert.Equal("attachment", r.Content.Headers.ContentDisposition!.DispositionType);
+        }
+    }
+
+    [Fact]
+    public async Task Media_RefusesSymlinksOutsideMissingAndTraversal()
+    {
+        var root = Capsule();
+        var files = new MediaFiles(root);
+
+        Assert.Null(files.Resolve("ab/link.png"));
+        Assert.Null(files.Resolve("../secret.txt"));
+        Assert.Null(files.Resolve("ab/../../secret.txt"));
+        Assert.Null(files.Resolve("/etc/passwd"));
+        Assert.Null(files.Resolve("ab/x.png\0"));
+        Assert.Null(files.Resolve("C:/x"));
+        Assert.Null(files.Resolve("ab/none.png"));
+        Assert.NotNull(files.Resolve("ab/x.png"));
+        var client = await Start(root);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/media/ab/link.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/media/%2e%2e/secret.txt")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Reads_Answer409_WhileAJobRuns_AndNoCapsuleIs400()
+    {
+        var none = await Start(null);
+        Assert.Equal(HttpStatusCode.BadRequest, (await none.GetAsync("/api/chats")).StatusCode);
+
+        var downloads = MetaDownloadWriter.Write(_dir["dl"]);
+        using var gate = new ManualResetEventSlim();
+        var client = await Start(_dir["real"], free: _ =>
+        {
+            gate.Wait(TimeSpan.FromSeconds(30)); // holds the import until the test has asked its question
+            return long.MaxValue;
+        });
+        await client.PostAsJsonAsync("/api/capsule", new { path = _dir["real"] });
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/import", new { paths = downloads })).StatusCode);
+
+        var during = await client.GetAsync("/api/chats");
+        gate.Set();
+        for (var i = 0; i < 400 && (await client.GetFromJsonAsync<JsonElement>("/api/state")).GetProperty("job").GetProperty("state").GetString() == "running"; i++)
+        {
+            await Task.Delay(50);
+        }
+        var after = await client.GetFromJsonAsync<JsonElement>("/api/chats");
+
+        Assert.Equal(HttpStatusCode.Conflict, during.StatusCode);
+        Assert.Equal(3, after.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Index_RebuildsAfterTheCapsuleChanges()
+    {
+        var root = Capsule();
+        var client = await Start(root);
+        Assert.Equal(1, (await client.GetFromJsonAsync<JsonElement>("/api/chats")).GetArrayLength());
+
+        FakeCapsule.Write(root, 2, "me", ("Crew", [new(1, "me", "a")]), ("Second", [new(2, "me", "b")]));
+
+        Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>("/api/chats")).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Me_Persists_AndSetsMine_WhenNoOwnerIsKnown()
+    {
+        var root = Capsule(owner: null);
+        var client = await Start(root);
+        var id = (await client.GetFromJsonAsync<JsonElement>("/api/chats"))[0].GetProperty("id").GetInt64();
+
+        var people = await client.GetFromJsonAsync<JsonElement>("/api/people");
+        var before = await client.GetFromJsonAsync<JsonElement>($"/api/chats/{id}/messages");
+        var put = await client.PutAsJsonAsync("/api/me", new { name = "you" });
+        var after = await client.GetFromJsonAsync<JsonElement>($"/api/chats/{id}/messages");
+        var again = await Start(root); // a new start remembers it
+        var remembered = await again.GetFromJsonAsync<JsonElement>($"/api/chats/{id}/messages");
+
+        Assert.Equal(2, people.GetArrayLength());
+        Assert.False(before.GetProperty("items")[0].GetProperty("mine").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        Assert.True(after.GetProperty("items")[1].GetProperty("mine").GetBoolean());
+        Assert.True(remembered.GetProperty("items")[1].GetProperty("mine").GetBoolean());
+    }
+}

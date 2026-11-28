@@ -4,7 +4,7 @@ using FacebookArchive.Capsule;
 namespace FacebookArchive.Web;
 
 /// <summary>The folders the app uses outside a capsule.</summary>
-public sealed record AppPaths(string SettingsDirectory, string DownloadsDirectory, string SuggestedCapsule)
+public sealed record AppPaths(string SettingsDirectory, string DownloadsDirectory, string SuggestedCapsule, string? CacheDirectory = null)
 {
     public static AppPaths ForUser()
     {
@@ -14,37 +14,50 @@ public sealed record AppPaths(string SettingsDirectory, string DownloadsDirector
     }
 }
 
-/// <summary>Remembers which capsule was open. Nothing else is stored outside the capsule.</summary>
+/// <summary>Remembers which capsule was open and, per capsule, who "me" is. Nothing else is stored outside the capsule.</summary>
 internal static class Settings
 {
-    private sealed record File_(string? Capsule);
+    private sealed record File_(string? Capsule, Dictionary<string, string>? Me);
 
     private static string FileIn(AppPaths paths) => Path.Combine(paths.SettingsDirectory, "settings.json");
 
-    public static string? ReadCapsule(AppPaths paths)
+    private static File_ Load(AppPaths paths)
     {
         try
         {
             return File.Exists(FileIn(paths))
-                ? JsonSerializer.Deserialize<File_>(File.ReadAllText(FileIn(paths)), CapsuleStore.Json)?.Capsule
-                : null;
+                ? JsonSerializer.Deserialize<File_>(File.ReadAllText(FileIn(paths)), CapsuleStore.Json) ?? new(null, null)
+                : new(null, null);
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {
-            return null;
+            return new(null, null);
         }
     }
 
-    public static void RememberCapsule(AppPaths paths, string capsule)
+    private static void Save(AppPaths paths, File_ file)
     {
         try
         {
             CapsuleStore.CreatePrivateDirectory(paths.SettingsDirectory);
-            AtomicFile.Write(FileIn(paths), JsonSerializer.Serialize(new File_(capsule), CapsuleStore.Json));
+            AtomicFile.Write(FileIn(paths), JsonSerializer.Serialize(file, CapsuleStore.Json));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             // convenience only
         }
+    }
+
+    public static string? ReadCapsule(AppPaths paths) => Load(paths).Capsule;
+
+    public static void RememberCapsule(AppPaths paths, string capsule) => Save(paths, Load(paths) with { Capsule = capsule });
+
+    public static string? ReadMe(AppPaths paths, string capsuleId) => Load(paths).Me?.GetValueOrDefault(capsuleId);
+
+    public static void RememberMe(AppPaths paths, string capsuleId, string name)
+    {
+        var file = Load(paths);
+        var me = new Dictionary<string, string>(file.Me ?? []) { [capsuleId] = name };
+        Save(paths, file with { Me = me });
     }
 }

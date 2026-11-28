@@ -1,5 +1,7 @@
 using System.Text.Json;
 using FacebookArchive.Capsule;
+using FacebookArchive.Index;
+using Microsoft.Data.Sqlite;
 
 namespace FacebookArchive.Web;
 
@@ -114,6 +116,44 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
             : throw new CapsuleException(
                 $"damaged: {result.Damaged.Count}, missing: {result.Missing.Count}, unexpected: {result.Unexpected.Count} — run 'check' in a terminal for details");
     });
+
+    private static readonly object IndexGate = new();
+
+    /// <summary>
+    /// Answers a question from the index of the chosen capsule. Never while a job changes the capsule; the index is
+    /// built first if the capsule has changed since it was made.
+    /// </summary>
+    public T Read<T>(Func<Queries, T> question)
+    {
+        var snapshot = Snapshot();
+        string database;
+        lock (IndexGate)
+        {
+            database = IndexBuilder.EnsureCurrent(snapshot, paths.CacheDirectory);
+        }
+        using var connection = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        return question(new Queries(connection, snapshot.Owner ?? Settings.ReadMe(paths, snapshot.CapsuleId)));
+    }
+
+    public void SetMe(string name) => Settings.RememberMe(paths, Snapshot().CapsuleId, name);
+
+    /// <summary>The media folder of the chosen capsule (read-only use).</summary>
+    public MediaFiles Media() => new(Snapshot().Root);
+
+    private CapsuleSnapshot Snapshot()
+    {
+        string root;
+        lock (_gate)
+        {
+            if (_job.State == "running")
+            {
+                throw new BusyException();
+            }
+            root = Chosen();
+        }
+        return CapsuleReader.Snapshot(root);
+    }
 
     private string Chosen() => _capsule ?? throw new CapsuleException("choose a capsule folder first");
 
