@@ -7,7 +7,7 @@ namespace FacebookArchive.Index;
 public static class IndexBuilder
 {
     /// <summary>The index file for this snapshot; built (into a temp file, then renamed) only when missing or outdated.</summary>
-    public static string EnsureCurrent(CapsuleSnapshot snapshot, string? cacheDirectory = null)
+    public static string EnsureCurrent(CapsuleSnapshot snapshot, string? cacheDirectory = null, Action? beforeCommit = null)
     {
         var directory = cacheDirectory ?? CachePaths.BaseDirectory();
         CachePaths.EnsurePrivateDirectory(directory);
@@ -16,13 +16,17 @@ public static class IndexBuilder
         {
             return path;
         }
-        var temp = path + ".building";
-        Delete(temp);
+        var temp = $"{path}.{Guid.NewGuid():N}.building"; // unique: two instances may rebuild at once
         try
         {
             Build(snapshot, temp);
-            Delete(path);
-            File.Move(temp, path);
+            beforeCommit?.Invoke();
+            // an import may have swapped data/ while it was being read: never publish a mixed index
+            if (CapsuleReader.Snapshot(snapshot.Root).Generation != snapshot.Generation)
+            {
+                throw new CapsuleChangingException();
+            }
+            File.Move(temp, path, overwrite: true);
         }
         catch
         {

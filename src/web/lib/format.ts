@@ -1,20 +1,45 @@
 import type { Message } from "./types";
 
+/** A JavaScript Date holds at most ±8.64e15 ms; anything else (a broken timestamp) must not take the page down. */
+const valid = (ts: number) => Number.isFinite(ts) && Math.abs(ts) <= 8.64e15;
+
+/** A local date; years below 100 stay as written (new Date(50, …) would mean 1950). */
+export function localDate(year: number, month: number, day: number): number {
+  const date = new Date(2000, month - 1, day);
+  date.setFullYear(year);
+  return date.getTime();
+}
+
 export function dayKey(ts: number): string {
+  if (!valid(ts)) {
+    return "invalid";
+  }
   const d = new Date(ts);
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 export function formatDay(ts: number, locale: string): string {
+  if (!valid(ts)) {
+    return "—";
+  }
   return new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(new Date(ts));
 }
 
 export function formatTime(ts: number, locale: string): string {
+  if (!valid(ts)) {
+    return "—";
+  }
   return new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(new Date(ts));
 }
 
 export function formatDate(ts: number | null, locale: string): string {
-  return ts === null ? "" : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ts));
+  if (ts === null) {
+    return "";
+  }
+  if (!valid(ts)) {
+    return "—";
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ts));
 }
 
 export function formatDuration(seconds: number): string {

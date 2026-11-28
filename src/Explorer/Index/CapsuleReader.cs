@@ -3,6 +3,9 @@ using FacebookArchive.Capsule;
 
 namespace FacebookArchive.Index;
 
+/// <summary>The capsule is being (or was just) changed: ask again in a moment.</summary>
+public sealed class CapsuleChangingException() : CapsuleException("the capsule is being changed");
+
 public sealed record CapsuleSnapshot(string Root, string CapsuleId, int Generation, string? Owner);
 
 /// <summary>Reads a capsule without locking or changing it.</summary>
@@ -19,10 +22,15 @@ public static class CapsuleReader
         var index = ReadJson(Path.Combine(root, "data", "index.json"), "the capsule has no readable data yet");
         if (index.GetProperty("generation").GetInt32() != generation)
         {
-            throw new CapsuleException("the capsule is being changed");
+            throw new CapsuleChangingException();
         }
         var owner = index.TryGetProperty("owner", out var o) && o.ValueKind == JsonValueKind.String ? o.GetString() : null;
-        return new(root, manifest.GetProperty("capsuleId").GetString()!, generation, owner);
+        // the id becomes part of a file name in the cache folder: only a real GUID is accepted
+        if (!Guid.TryParse(manifest.GetProperty("capsuleId").GetString(), out var id))
+        {
+            throw new CapsuleException("this folder is not a capsule");
+        }
+        return new(root, id.ToString("D"), generation, owner);
     }
 
     private static JsonElement ReadJson(string path, string missing)
@@ -32,7 +40,7 @@ public static class CapsuleReader
             using var stream = File.OpenRead(path);
             return JsonDocument.Parse(stream).RootElement.Clone();
         }
-        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException or UnauthorizedAccessException)
         {
             throw new CapsuleException(missing);
         }

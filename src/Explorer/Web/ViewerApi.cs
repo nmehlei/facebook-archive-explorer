@@ -1,4 +1,5 @@
 using FacebookArchive.Capsule;
+using FacebookArchive.Index;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
@@ -63,9 +64,13 @@ internal static class ViewerApi
         {
             return Results.Json(question());
         }
-        catch (BusyException)
+        catch (Exception e) when (e is BusyException or CapsuleChangingException)
         {
             return Results.Json(new { error = "the capsule is being changed" }, statusCode: StatusCodes.Status409Conflict);
+        }
+        catch (CursorGoneException e)
+        {
+            return Results.Json(new { error = e.Message }, statusCode: StatusCodes.Status404NotFound);
         }
         catch (Exception e)
         {

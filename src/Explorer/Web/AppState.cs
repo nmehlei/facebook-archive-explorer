@@ -14,7 +14,8 @@ public sealed record CapsuleView(
     ImportReport? Report,
     IReadOnlyList<GuideStep> Steps,
     DateTimeOffset? CopiedUtc,
-    string? CopiedTo);
+    string? CopiedTo,
+    int Generation = 0);
 
 /// <summary>
 /// The chosen capsule and the one operation that may be changing it. The capsule is opened (and locked) only for
@@ -25,6 +26,7 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
     private readonly object _gate = new();
     private string? _capsule = capsule is null ? Settings.ReadCapsule(paths) : System.IO.Path.GetFullPath(capsule);
     private Job _job = new("none", "idle");
+    private int _readers;
 
     public Job Job
     {
@@ -67,7 +69,7 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
                 File.ReadAllText(System.IO.Path.Combine(root, "capsule.json")), CapsuleStore.Json)!;
             var report = Importer.ReadReport(root);
             var guide = GuideStore.Read(root);
-            return new(root, true, manifest.Imports.Count, report, GuideStore.Evaluate(manifest, report, guide), guide.CopiedUtc, guide.CopiedTo);
+            return new(root, true, manifest.Imports.Count, report, GuideStore.Evaluate(manifest, report, guide), guide.CopiedUtc, guide.CopiedTo, manifest.Generation);
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -125,15 +127,36 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
     /// </summary>
     public T Read<T>(Func<Queries, T> question)
     {
-        var snapshot = Snapshot();
-        string database;
-        lock (IndexGate)
+        string root;
+        lock (_gate)
         {
-            database = IndexBuilder.EnsureCurrent(snapshot, paths.CacheDirectory);
+            if (_job.State == "running")
+            {
+                throw new BusyException();
+            }
+            root = Chosen();
+            _readers++; // a job that starts now waits for this read to finish
         }
-        using var connection = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
-        connection.Open();
-        return question(new Queries(connection, snapshot.Owner ?? Settings.ReadMe(paths, snapshot.CapsuleId)));
+        try
+        {
+            var snapshot = CapsuleReader.Snapshot(root);
+            string database;
+            lock (IndexGate)
+            {
+                database = IndexBuilder.EnsureCurrent(snapshot, paths.CacheDirectory);
+            }
+            using var connection = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
+            connection.Open();
+            return question(new Queries(connection, snapshot.Owner ?? Settings.ReadMe(paths, snapshot.CapsuleId)));
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _readers--;
+                Monitor.PulseAll(_gate);
+            }
+        }
     }
 
     public void SetMe(string name) => Settings.RememberMe(paths, Snapshot().CapsuleId, name);
@@ -183,6 +206,13 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
         }
         _ = Task.Run(() =>
         {
+            lock (_gate)
+            {
+                while (_readers > 0)
+                {
+                    Monitor.Wait(_gate); // reads that are already running see the capsule as it was
+                }
+            }
             Job finished;
             try
             {

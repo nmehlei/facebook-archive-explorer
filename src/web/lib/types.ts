@@ -40,6 +40,7 @@ export interface Capsule {
   steps: Step[];
   copiedUtc: string | null;
   copiedTo: string | null;
+  generation: number;
 }
 
 export interface Job {

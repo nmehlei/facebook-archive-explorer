@@ -82,25 +82,66 @@ public sealed class QueriesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("\"")]
-    [InlineData("*")]
-    [InlineData("AND")]
-    [InlineData("NEAR(")]
-    [InlineData("-a")]
-    [InlineData("a OR")]
-    [InlineData("😀")]
-    [InlineData("   ")]
-    [InlineData("")]
-    [InlineData("col:umn")]
-    public void Search_FtsSyntaxIsLiteral(string text)
+    [InlineData("plain", 1)]
+    [InlineData("pla", 1)]
+    [InlineData("plain AND", 1)]
+    [InlineData("AND", 1)]
+    [InlineData("NEAR(", 1)]
+    [InlineData("\"quote\"", 1)]
+    [InlineData("-plain", 1)]
+    [InlineData("quote*", 1)]
+    [InlineData("nothere", 0)]
+    [InlineData("col:umn", 0)]
+    [InlineData("\"", 0)]
+    [InlineData("   ", 0)]
+    [InlineData("", 0)]
+    public void Search_FtsSyntaxIsLiteral_AndStillFindsWhatIsThere(string text, int expected)
     {
         var q = Open("me", ("A", [new(1000, "me", "plain words and AND NEAR with a \"quote\" 😀")]));
+        var chat = q.ListChats(null).Single().Id;
 
-        var (hits, total) = q.Search(text, null, null, null, null, null, 0);
+        Assert.Equal(expected, q.Search(text, null, null, null, null, null, 0).Total);
+        Assert.Equal(expected, q.SearchInChat(chat, text).Count);
+    }
 
-        Assert.True(total >= 0);
-        Assert.Equal(hits.Count, Math.Min(total, 50));
-        _ = q.SearchInChat(q.ListChats(null).Single().Id, text);
+    [Fact]
+    public void Search_EmojiOnlyInputNeverFails()
+    {
+        var q = Open("me", ("A", [new(1000, "me", "hello 😀")]));
+
+        Assert.True(q.Search("😀", null, null, null, null, null, 0).Total >= 0);
+        Assert.Equal(1, q.Search("hello 😀", null, null, null, null, null, 0).Total);
+    }
+
+    [Fact]
+    public void Messages_PagingWithDuplicateTimestamps_ShowsEveryMessageOnce()
+    {
+        var q = Open("me", ("A", Enumerable.Range(0, 7).Select(i => new FakeCapsule.Msg(5000, "me", $"same {i}")).ToArray()));
+        var chat = q.ListChats(null).Single().Id;
+
+        var seen = new List<string>();
+        var page = q.Messages(chat, null, null, null, null, 3);
+        seen.InsertRange(0, page.Items.Select(m => m.Text!));
+        while (page.HasMoreBefore)
+        {
+            page = q.Messages(chat, page.Items[0].Id, null, null, null, 3);
+            seen.InsertRange(0, page.Items.Select(m => m.Text!));
+        }
+
+        Assert.Equal(Enumerable.Range(0, 7).Select(i => $"same {i}"), seen);
+    }
+
+    [Fact]
+    public void Messages_UnknownCursor_IsRefused_NotAnswerWithTheNewestPage()
+    {
+        var q = Open("me", ("A", Numbered(5)), ("B", Numbered(5)));
+        var chats = q.ListChats(null);
+        var other = q.Messages(chats[1].Id, null, null, null, null, 80).Items[0].Id;
+
+        Assert.Throws<CursorGoneException>(() => q.Messages(chats[0].Id, 999_999, null, null, null, 80));
+        Assert.Throws<CursorGoneException>(() => q.Messages(chats[0].Id, null, 999_999, null, null, 80));
+        Assert.Throws<CursorGoneException>(() => q.Messages(chats[0].Id, null, null, 999_999, null, 80));
+        Assert.Throws<CursorGoneException>(() => q.Messages(chats[0].Id, other, null, null, null, 80)); // another chat's message
     }
 
     [Fact]

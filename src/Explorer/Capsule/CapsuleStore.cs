@@ -10,7 +10,7 @@ public sealed record ImportEntry(string Id, DateTimeOffset AddedUtc, IReadOnlyLi
 public sealed record Manifest(int FormatVersion, Guid CapsuleId, int Generation, IReadOnlyList<ImportEntry> Imports);
 
 /// <summary>A problem to show the user. Messages never contain names from downloads.</summary>
-public sealed class CapsuleException(string message) : Exception(message);
+public class CapsuleException(string message) : Exception(message);
 
 /// <summary>The capsule folder: layout, manifest, single-writer lock and recovery after an interrupted change.</summary>
 public sealed class CapsuleStore : IDisposable

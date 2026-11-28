@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Client } from "@/lib/api";
+import { localDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
 import { MediaGallery } from "./MediaGallery";
@@ -151,8 +152,9 @@ export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
 
   function jumpToDate(value: string) {
     const [y, m, d] = value.split("-").map(Number);
-    if (y && m && d) {
-      void jump({ aroundTs: new Date(y, m - 1, d).getTime() }, null);
+    // typing a year fires a change per digit: only a complete year counts
+    if (y && y >= 1000 && m && d) {
+      void jump({ aroundTs: localDate(y, m, d) }, null);
     }
   }
 

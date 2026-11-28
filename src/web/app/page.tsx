@@ -91,6 +91,15 @@ export default function Page() {
     setTab((current) => current ?? (state === null ? null : readable ? "chats" : "guide"));
   }, [state, readable]);
   const imports = capsule?.imports ?? 0;
+  const generation = capsule?.generation ?? 0;
+
+  useEffect(() => {
+    // message and chat ids belong to one version of the capsule: after an import or re-read they mean something else
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setChat(null);
+    setFocus(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [generation]);
 
   useEffect(() => {
     if (!api || !readable || running || setup) {
@@ -177,7 +186,7 @@ export default function Page() {
               <div className={chat ? "viewer has-chat" : "viewer"}>
                 <ChatList t={t} locale={locale} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={(c) => { setFocus(null); setChat(c); }} />
                 {chat ? (
-                  <ChatView key={meVersion} api={api} chat={chat} t={t} locale={locale} focus={focus} onBack={() => setChat(null)} />
+                  <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={locale} focus={focus} onBack={() => setChat(null)} />
                 ) : (
                   <p className="muted pick">{t("pickChat")}</p>
                 )}

@@ -4,6 +4,9 @@ using Microsoft.Data.Sqlite;
 
 namespace FacebookArchive.Index;
 
+/// <summary>A message id that is not (any more) in this chat, e.g. because the capsule changed since the page was loaded.</summary>
+public sealed class CursorGoneException() : Exception("that message is not in this chat any more");
+
 public sealed record ChatSummary(long Id, string Title, string Source, int MessageCount, long? FirstMs, long? LastMs, string? LastPreview);
 
 public sealed record ShareDto(string? Link, string? Text);
@@ -77,15 +80,15 @@ public sealed class Queries(SqliteConnection connection, string? owner)
     public Page<MessageDto> Messages(long chatId, long? before, long? after, long? around, long? aroundTs, int limit = 80)
     {
         limit = Math.Clamp(limit, 1, 200);
-        if (before is { } b && Cursor(chatId, b) is { } bc)
+        if (before is { } b)
         {
-            return Take(chatId, bc, inclusive: false, backwards: true, limit, true);
+            return Take(chatId, Cursor(chatId, b), inclusive: false, backwards: true, limit, true);
         }
-        if (after is { } a && Cursor(chatId, a) is { } ac)
+        if (after is { } a)
         {
-            return Take(chatId, ac, inclusive: false, backwards: false, limit, true);
+            return Take(chatId, Cursor(chatId, a), inclusive: false, backwards: false, limit, true);
         }
-        (long Ts, long Id)? middle = around is { } m && Cursor(chatId, m) is { } mc ? mc : aroundTs is { } t ? (t, 0) : null;
+        (long Ts, long Id)? middle = around is { } m ? Cursor(chatId, m) : aroundTs is { } t ? (t, 0) : null;
         if (middle is { } at)
         {
             var older = Take(chatId, at, inclusive: false, backwards: true, limit / 2, false);
@@ -95,13 +98,13 @@ public sealed class Queries(SqliteConnection connection, string? owner)
         return Take(chatId, (long.MaxValue, long.MaxValue), inclusive: false, backwards: true, limit, false);
     }
 
-    private (long Ts, long Id)? Cursor(long chatId, long id)
+    private (long Ts, long Id) Cursor(long chatId, long id)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText = "SELECT ts FROM messages WHERE rowid=$id AND chat_rowid=$c";
         cmd.Parameters.AddWithValue("$id", id);
         cmd.Parameters.AddWithValue("$c", chatId);
-        return cmd.ExecuteScalar() is long ts ? (ts, id) : null;
+        return cmd.ExecuteScalar() is long ts ? (ts, id) : throw new CursorGoneException();
     }
 
     private Page<MessageDto> Take(long chatId, (long Ts, long Id) from, bool inclusive, bool backwards, int limit, bool otherSideHasMore)

@@ -107,7 +107,48 @@ public sealed class IndexTests : IDisposable
         FakeCapsule.Write(_dir["c"], 2, null, ("A", []));
         File.WriteAllText(_dir["c/capsule.json"], """{"formatVersion":99,"capsuleId":"x","generation":2}""");
         Assert.Throws<CapsuleException>(() => CapsuleReader.Snapshot(_dir["c"]));
-        File.WriteAllText(_dir["c/capsule.json"], """{"formatVersion":1,"capsuleId":"x","generation":3}""");
+        File.WriteAllText(_dir["c/capsule.json"], """{"formatVersion":1,"capsuleId":"11111111-2222-3333-4444-555555555555","generation":3}""");
+        Assert.Throws<CapsuleChangingException>(() => CapsuleReader.Snapshot(_dir["c"]));
+    }
+
+    [Theory]
+    [InlineData("../../evil")]
+    [InlineData("/etc/x")]
+    [InlineData("not-a-guid")]
+    public void Snapshot_RefusesACapsuleIdThatIsNotAGuid(string id)
+    {
+        FakeCapsule.Write(_dir["c"], 1, null, ("A", []));
+        File.WriteAllText(_dir["c/capsule.json"], $$"""{"formatVersion":1,"capsuleId":"{{id}}","generation":1}""");
+
         Assert.Throws<CapsuleException>(() => CapsuleReader.Snapshot(_dir["c"]));
+    }
+
+    [Fact]
+    public void Build_IsRefused_WhenTheCapsuleChangedWhileReading_AndLeavesNothingBehind()
+    {
+        FakeCapsule.Write(_dir["c"], 1, null, ("A", [new(1, "x", "one")]));
+        var snapshot = CapsuleReader.Snapshot(_dir["c"]);
+
+        var ex = Assert.Throws<CapsuleChangingException>(() =>
+            IndexBuilder.EnsureCurrent(snapshot, _dir["cache"], beforeCommit: () => FakeCapsule.Write(_dir["c"], 2, null, ("A", []))));
+
+        Assert.Empty(Directory.GetFiles(_dir["cache"]));
+        Assert.IsAssignableFrom<CapsuleException>(ex);
+    }
+
+    [Fact]
+    public void CacheFolder_ThatAlreadyExists_BecomesPrivate()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        Directory.CreateDirectory(_dir["cache"]);
+        File.SetUnixFileMode(_dir["cache"], (UnixFileMode)0b111_101_101);
+        FakeCapsule.Write(_dir["c"], 1, null, ("A", []));
+
+        IndexBuilder.EnsureCurrent(CapsuleReader.Snapshot(_dir["c"]), _dir["cache"]);
+
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(_dir["cache"]));
     }
 }

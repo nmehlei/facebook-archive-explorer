@@ -202,4 +202,69 @@ public sealed class ViewerApiTests : IAsyncDisposable
         Assert.True(after.GetProperty("items")[1].GetProperty("mine").GetBoolean());
         Assert.True(remembered.GetProperty("items")[1].GetProperty("mine").GetBoolean());
     }
+
+    [Fact]
+    public async Task UnknownCursor_Answers404_NotSomeOtherPage()
+    {
+        var client = await Start(Capsule());
+        var id = (await client.GetFromJsonAsync<JsonElement>("/api/chats"))[0].GetProperty("id").GetInt64();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/chats/{id}/messages?before=999999")).StatusCode);
+    }
+
+    [Fact]
+    public async Task State_CarriesTheGeneration_SoThePageCanDropStaleIds()
+    {
+        var root = Capsule();
+        var client = await Start(root);
+        await client.PostAsJsonAsync("/api/capsule", new { path = root });
+
+        // a hand-made capsule has no import list, so only check that the field is there after a real import
+        var downloads = MetaDownloadWriter.Write(_dir["dl"]);
+        var real = await Start(_dir["real"]);
+        await real.PostAsJsonAsync("/api/capsule", new { path = _dir["real"] });
+        await real.PostAsJsonAsync("/api/import", new { paths = downloads });
+        JsonElement state = default;
+        for (var i = 0; i < 200; i++)
+        {
+            state = await real.GetFromJsonAsync<JsonElement>("/api/state");
+            if (state.GetProperty("job").GetProperty("state").GetString() != "running") { break; }
+            await Task.Delay(50);
+        }
+
+        Assert.True(state.GetProperty("capsule").GetProperty("generation").GetInt32() >= 1);
+    }
+
+    [Fact]
+    public async Task AJob_WaitsForReadsThatAreAlreadyRunning()
+    {
+        var downloads = MetaDownloadWriter.Write(_dir["dl"]);
+        var state = new AppState(Paths, _dir["real"], Disk.Plenty);
+        state.Choose(_dir["real"]);
+        state.StartImport([downloads[2]]); // the encrypted download alone
+        await Finished(state);
+        var before = File.ReadAllText(_dir["real/capsule.json"]);
+
+        string? during = null;
+        state.Read(q =>
+        {
+            state.StartImport([downloads[0], downloads[1]]); // starts while this read is still going
+            Thread.Sleep(400);
+            during = File.ReadAllText(_dir["real/capsule.json"]);
+            return 0;
+        });
+        await Finished(state);
+
+        Assert.Equal(before, during);
+        Assert.NotEqual(before, File.ReadAllText(_dir["real/capsule.json"]));
+    }
+
+    private static async Task Finished(AppState state)
+    {
+        for (var i = 0; i < 400 && state.Job.State == "running"; i++)
+        {
+            await Task.Delay(50);
+        }
+        Assert.Equal("done", state.Job.State);
+    }
 }

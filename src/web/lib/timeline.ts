@@ -1,3 +1,4 @@
+import { localDate } from "./format";
 import type { TimelineDay } from "./types";
 
 export interface Month {
@@ -17,5 +18,5 @@ export function monthsOf(days: TimelineDay[]): Month[] {
 /** The first local moment of "YYYY-MM". */
 export function monthStart(month: string): number {
   const [year, number] = month.split("-").map(Number);
-  return new Date(year!, number! - 1, 1).getTime();
+  return localDate(year!, number!, 1);
 }

@@ -32,7 +32,9 @@ public static class CachePaths
         }
         else
         {
-            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            const UnixFileMode Private = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+            Directory.CreateDirectory(directory, Private);
+            File.SetUnixFileMode(directory, Private); // also when the folder was there before, with wider rights
         }
     }
 }

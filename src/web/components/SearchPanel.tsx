@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Client } from "@/lib/api";
+import { localDate } from "@/lib/format";
 import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { SearchFilters, SearchHit } from "@/lib/types";
@@ -15,7 +16,7 @@ interface Props {
 
 const day = (value: string) => {
   const [y, m, d] = value.split("-").map(Number);
-  return new Date(y!, m! - 1, d!).getTime();
+  return localDate(y!, m!, d!);
 };
 
 export function SearchPanel({ api, t, locale, onOpen }: Props) {
