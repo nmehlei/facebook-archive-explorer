@@ -5,40 +5,30 @@ account and without the internet. The counterpart of
 [whatsapp-archive-explorer](https://github.com/nmehlei/whatsapp-archive-explorer).
 
 > [!WARNING]
-> **Early state.** Only the command line that builds and checks the capsule exists; there is no chat viewer yet.
-> It has not been checked against a real Facebook download, and support for the encrypted-chats download is
-> provisional. Your downloads are always kept unchanged, so a later version can read them again.
+> **Early state.** The guided setup and the capsule work; there is no chat viewer yet. Nothing has been checked
+> against a real Facebook download, Meta's menu names are unverified, and support for the encrypted-chats download
+> is provisional. Your downloads are always kept unchanged, so a later version can read them again.
 
 Not affiliated with, endorsed or sponsored by Meta Platforms, Inc.
 
-## 1. Get your data from Meta
-
-Menu names move around and are **not yet verified**; look for the closest match.
-
-1. **Regular download:** Accounts Center → Your information and permissions → Export your information → Create
-   export. Choose format **JSON**, date range **All time**, the **highest media quality** and **all
-   categories**.
-2. **End-to-end encrypted chats are separate:** in Messenger, Privacy & safety → End-to-end encrypted chats →
-   Message storage → download (reportedly on a computer only).
-3. When a download is ready, **save every part right away**; the links expire (reportedly after four days).
-4. Keep the files as they are. Do not unpack or rename them.
-
-## 2. Put it into a capsule
+## Start
 
 ```sh
-facebook-archive-explorer import ~/Downloads/facebook-*.zip ~/Downloads/messages.zip --capsule ~/FacebookCapsule
+facebook-archive-explorer
 ```
 
-Import the encrypted-chats download and later downloads the same way. Importing only ever adds: a message you
-deleted before a newer download stays in the capsule. The report tells you how many chats, messages and
-attachments are in it and how many attachments are missing.
+Your browser opens a page that leads you through six steps:
 
-## 3. Keep it
+1. Request your Facebook download (JSON, all time, highest media quality, all categories).
+2. Request your end-to-end encrypted chats, which are a separate download.
+3. Save every file when it is ready.
+4. Add the files to your **capsule**, a folder that needs neither Facebook nor the internet.
+5. Check what arrived: chats, messages per year, missing photos.
+6. Make a verified second copy on another disk.
 
-```sh
-facebook-archive-explorer export ~/FacebookCapsule /Volumes/Backup/FacebookCapsule   # verified second copy
-facebook-archive-explorer check /Volumes/Backup/FacebookCapsule                      # now and then
-```
+The program only reads your downloads, listens on this computer only, and sends nothing. The links to Meta open
+only when you click them; it never asks for your Facebook password. Keep it running while it works, and use the
+link it prints in the terminal (it carries a one-time key).
 
 > [!IMPORTANT]
 > A capsule is an **unencrypted** copy of your private chats. Keep it on an encrypted disk (FileVault,
@@ -46,10 +36,13 @@ facebook-archive-explorer check /Volumes/Backup/FacebookCapsule                 
 
 How the capsule is built is described in the `FORMAT.md` inside every capsule.
 
-## Other commands
+## Without the page
 
 | Command | What it does |
 | --- | --- |
+| `import <zip\|folder>… --capsule <dir>` | Add downloads to a capsule |
+| `check <capsule>` | Verify every file against its checksum |
+| `export <capsule> <target>` | Verified copy of the capsule |
 | `reread <capsule>` | Read the kept downloads again, e.g. with a newer version |
 | `shape <zip>… --out report.txt` | Field names, types and counts of a download, no content. For fixing the reader. Read it before sharing |
 
@@ -60,10 +53,12 @@ typed, never names or messages. Never attach downloads, capsules or logs with re
 
 ## Building
 
-Requires the .NET 10 SDK.
+Requires the .NET 10 SDK and Node.js 22+.
 
 ```sh
 dotnet test facebook-archive-explorer.slnx
+npm test --prefix src/web
+EXPLORER_BIN=<published binary> npm run e2e --prefix src/web   # in a throw-away home folder
 dotnet run --project src/DemoArchive -- ./demo-download     # invented downloads to try it with
 dotnet publish src/Explorer -c Release -r osx-arm64 -o artifacts/osx-arm64   # Intel Mac: osx-x64
 ```

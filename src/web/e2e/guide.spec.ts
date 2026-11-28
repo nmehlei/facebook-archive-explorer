@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+let home: string;
+let program: ChildProcess;
+let url: string;
+
+test.beforeAll(async () => {
+  test.setTimeout(180_000);
+  const binary = process.env.EXPLORER_BIN;
+  if (!binary) {
+    throw new Error("set EXPLORER_BIN to a published binary");
+  }
+  // a throw-away home folder: the program must not see or write anything of the real one
+  home = mkdtempSync(path.join(os.tmpdir(), "fae-e2e-"));
+  execFileSync("dotnet", ["run", "--project", path.join(root, "src/DemoArchive"), "-c", "Release", "--", path.join(home, "Downloads")]);
+  program = spawn(binary, ["--no-browser"], {
+    env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: path.join(home, ".config") },
+  });
+  url = await new Promise<string>((resolve, reject) => {
+    let output = "";
+    program.stdout!.on("data", (chunk) => {
+      output += chunk;
+      const match = output.match(/open: (\S+)/);
+      if (match) {
+        resolve(match[1]!);
+      }
+    });
+    program.on("exit", (code) => reject(new Error(`the program ended with ${code}`)));
+  });
+});
+
+test.afterAll(() => {
+  program?.kill();
+  rmSync(home, { recursive: true, force: true });
+});
+
+test("from nothing to a capsule with a second copy", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  const external: string[] = [];
+  page.on("request", (request) => !request.url().startsWith(new URL(url).origin) && external.push(request.url()));
+
+  await page.goto(url);
+  await expect(page).not.toHaveURL(/token=/);
+  const folder = page.getByLabel("Capsule folder");
+  await expect(folder).toHaveValue(path.join(home, "Facebook Capsule"));
+  await page.getByRole("button", { name: "Create or open this capsule" }).click();
+
+  await expect(page.locator("[data-step]")).toHaveCount(6);
+  await expect(page.locator('[data-step="request-regular"] details')).toHaveAttribute("open", "");
+  await page.screenshot({ path: "test-results/guide-start.png", fullPage: true });
+
+  await page.locator('[data-step="add-files"] summary').click();
+  await page.getByRole("button", { name: "Choose files…" }).click();
+  const dialog = page.getByRole("dialog");
+  for (const name of ["facebook-demo-part-1.zip", "facebook-demo-part-2.zip", "messages-demo.zip"]) {
+    await dialog.getByRole("checkbox", { name }).check();
+  }
+  await dialog.getByRole("button", { name: "Add to capsule" }).click();
+  await expect(page.getByRole("status")).toHaveText("Your files are in the capsule.", { timeout: 30_000 });
+  for (const id of ["request-regular", "request-e2ee", "save-files", "add-files"]) {
+    await expect(page.locator(`[data-step="${id}"]`)).toHaveAttribute("data-done", "true");
+  }
+
+  const check = page.locator('[data-step="check-report"]');
+  await expect(check.locator(".report")).toContainText("2014");
+  await page.screenshot({ path: "test-results/guide-report.png", fullPage: true });
+  // the box follows what the program has saved, so click and wait rather than check()
+  await check.getByRole("checkbox").click();
+  await expect(check).toHaveAttribute("data-done", "true");
+
+  const copy = path.join(home, "backup", "capsule");
+  await page.getByLabel("New folder for the copy").fill(copy);
+  await page.getByRole("button", { name: "Copy and verify" }).click();
+  await expect(page.locator('[data-step="second-copy"]')).toHaveAttribute("data-done", "true", { timeout: 30_000 });
+  expect(existsSync(path.join(copy, "checksums.sha256"))).toBe(true);
+
+  await page.getByRole("button", { name: "Check capsule" }).click();
+  await expect(page.getByRole("status")).toHaveText("All files are intact.", { timeout: 30_000 });
+
+  // reload keeps working, in German, on a phone-sized screen
+  await page.reload();
+  await page.getByLabel("Language").selectOption("de");
+  await expect(page.locator("[data-step]")).toHaveCount(6);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.screenshot({ path: "test-results/guide-phone-dark.png", fullPage: true });
+
+  expect(errors).toEqual([]);
+  expect(external).toEqual([]);
+});
+
+test("without the token there is nothing to see", async ({ page }) => {
+  await page.goto(new URL(url).origin);
+
+  await expect(page.getByRole("alert").first()).toContainText("link the program printed");
+  await expect(page.locator("[data-step]")).toHaveCount(0);
+});

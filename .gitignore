@@ -17,3 +17,12 @@ samples-private/
 
 # agent scratch
 .superpowers/
+
+# web
+node_modules/
+src/web/.next/
+src/web/out/
+src/web/next-env.d.ts
+src/web/tsconfig.tsbuildinfo
+test-results/
+playwright-report/
