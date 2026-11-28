@@ -34,6 +34,9 @@ public sealed class Queries(SqliteConnection connection, string? owner)
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Who "me" is, if the capsule or the user said so.</summary>
+    public string? Owner => owner;
+
     public IReadOnlyList<ChatSummary> ListChats(string? filter)
     {
         using var cmd = connection.CreateCommand();

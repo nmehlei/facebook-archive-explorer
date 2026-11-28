@@ -3,28 +3,53 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Client } from "@/lib/api";
 import type { Translate } from "@/lib/i18n";
-import type { ChatSummary, Message } from "@/lib/types";
+import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
+import { MediaGallery } from "./MediaGallery";
 import { MessageList } from "./MessageList";
+import { Timeline } from "./Timeline";
+
+type Api = Pick<Client, "messages" | "media" | "chatSearch" | "timeline" | "mediaList"> & Partial<Pick<Client, "save">>;
+
+/** Open the chat at this message; a new key opens it again even for the same message. */
+export interface Focus {
+  id: number;
+  key: number;
+}
 
 interface Props {
-  api: Pick<Client, "messages" | "media"> & Partial<Pick<Client, "save">>;
+  api: Api;
   chat: ChatSummary;
   t: Translate;
   locale: string;
+  focus: Focus | null;
   onBack: () => void;
 }
 
-type Scroll = { to: "bottom" } | { top: number; height: number } | null;
+type Scroll = { to: "bottom" } | { to: "message"; id: number } | { top: number; height: number } | null;
 
 /** Shows the newest messages and pages older ones in when scrolling up, so even a huge chat opens at once. */
-export function ChatView({ api, chat, t, locale, onBack }: Props) {
+export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
   const [items, setItems] = useState<Message[]>([]);
   const [more, setMore] = useState({ before: false, after: false });
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const [days, setDays] = useState<TimelineDay[]>([]);
+  const [gallery, setGallery] = useState(false);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<{ id: number }[]>([]);
+  const [hitAt, setHitAt] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const scroll = useRef<Scroll>(null);
   const busy = useRef(false);
+
+  const show = useCallback((page: { items: Message[]; hasMoreBefore: boolean; hasMoreAfter: boolean }, to: Scroll, mark: number | null) => {
+    scroll.current = to;
+    setItems(page.items);
+    setMore({ before: page.hasMoreBefore, after: page.hasMoreAfter });
+    setHighlight(mark);
+    setLoaded(true);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -32,31 +57,44 @@ export function ChatView({ api, chat, t, locale, onBack }: Props) {
     setItems([]);
     setLoaded(false);
     setError(null);
+    setHits([]);
+    setQuery("");
+    setGallery(false);
     /* eslint-enable react-hooks/set-state-in-effect */
-    api.messages(chat.id, {}).then(
-      (page) => {
-        if (live) {
-          scroll.current = { to: "bottom" };
-          setItems(page.items);
-          setMore({ before: page.hasMoreBefore, after: page.hasMoreAfter });
-          setLoaded(true);
-        }
-      },
+    api.messages(chat.id, focus ? { around: focus.id } : {}).then(
+      (page) => live && show(page, focus ? { to: "message", id: focus.id } : { to: "bottom" }, focus?.id ?? null),
       (e: Error) => live && setError(e.message),
     );
+    api.timeline(chat.id).then((d) => live && setDays(d), () => undefined);
     return () => {
       live = false;
     };
-  }, [api, chat.id]);
+  }, [api, chat.id, focus, show]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
     const wanted = scroll.current;
     if (el && wanted) {
-      el.scrollTop = "to" in wanted ? el.scrollHeight : el.scrollHeight - wanted.height + wanted.top;
+      if ("top" in wanted) {
+        el.scrollTop = el.scrollHeight - wanted.height + wanted.top;
+      } else if (wanted.to === "message") {
+        el.querySelector(`[data-id="${wanted.id}"]`)?.scrollIntoView?.({ block: "center" });
+      } else {
+        el.scrollTop = el.scrollHeight;
+      }
     }
     scroll.current = null;
   }, [items]);
+
+  async function jump(where: { around?: number; aroundTs?: number }, mark: number | null) {
+    try {
+      const page = await api.messages(chat.id, where);
+      const target = mark ?? (page.items.find((m) => m.ts >= (where.aroundTs ?? 0)) ?? page.items[page.items.length - 1])?.id ?? null;
+      show(page, target === null ? null : { to: "message", id: target }, mark);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
 
   const loadEarlier = useCallback(async () => {
     if (busy.current || items.length === 0) {
@@ -92,6 +130,32 @@ export function ChatView({ api, chat, t, locale, onBack }: Props) {
     }
   }, [api, chat.id, items]);
 
+  async function search() {
+    try {
+      const found = await api.chatSearch(chat.id, query);
+      setHits(found);
+      setHitAt(0);
+      if (found[0]) {
+        await jump({ around: found[0].id }, found[0].id);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  function step(delta: number) {
+    const next = (hitAt + delta + hits.length) % hits.length;
+    setHitAt(next);
+    void jump({ around: hits[next]!.id }, hits[next]!.id);
+  }
+
+  function jumpToDate(value: string) {
+    const [y, m, d] = value.split("-").map(Number);
+    if (y && m && d) {
+      void jump({ aroundTs: new Date(y, m - 1, d).getTime() }, null);
+    }
+  }
+
   return (
     <section className="chatview">
       <header className="chathead">
@@ -99,6 +163,22 @@ export function ChatView({ api, chat, t, locale, onBack }: Props) {
         <h2>{chat.title || "—"}</h2>
         <span className="muted">{t("messageCount", { count: chat.messageCount })}</span>
       </header>
+      <div className="tools">
+        <form onSubmit={(e) => { e.preventDefault(); void search(); }}>
+          <input type="search" aria-label={t("searchInChat")} placeholder={t("searchInChat")} value={query} onChange={(e) => setQuery(e.target.value)} />
+        </form>
+        {hits.length > 0 && (
+          <span className="row">
+            <button className="link" onClick={() => step(-1)}>{t("previous")}</button>
+            <span className="muted">{t("hitOf", { i: hitAt + 1, n: hits.length })}</span>
+            <button className="link" onClick={() => step(1)}>{t("next")}</button>
+          </span>
+        )}
+        <input type="date" aria-label={t("jumpToDate")} onChange={(e) => jumpToDate(e.target.value)} />
+        <button className="link" onClick={() => setGallery((g) => !g)}>{t("gallery")}</button>
+      </div>
+      <Timeline t={t} days={days} onJump={(ts) => void jump({ aroundTs: ts }, null)} />
+      {gallery && <MediaGallery api={api} t={t} chatId={chat.id} onClose={() => setGallery(false)} />}
       {error && <p className="banner failed" role="alert">{error}</p>}
       <div
         className="scroller"
@@ -107,7 +187,7 @@ export function ChatView({ api, chat, t, locale, onBack }: Props) {
       >
         {more.before && <button className="button secondary more" onClick={() => void loadEarlier()}>{t("loadEarlier")}</button>}
         {loaded && items.length === 0 && <p className="muted">{t("emptyChat")}</p>}
-        <MessageList t={t} locale={locale} messages={items} loadMedia={api.media} onSave={api.save} />
+        <MessageList t={t} locale={locale} messages={items} loadMedia={api.media} onSave={api.save} highlight={highlight} />
         {more.after && <button className="button secondary more" onClick={() => void loadLater()}>{t("loadLater")}</button>}
       </div>
     </section>

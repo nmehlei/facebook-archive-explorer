@@ -1,4 +1,4 @@
-import type { ChatSummary, Listing, Message, Page, State, StepId } from "./types";
+import type { ChatSummary, Listing, MediaItem, Message, Page, SearchFilters, SearchHit, State, StepId, TimelineDay } from "./types";
 
 export class Unauthorized extends Error {}
 
@@ -12,6 +12,17 @@ export function takeToken(): string | null {
     window.history.replaceState(null, "", window.location.pathname);
   }
   return window.sessionStorage.getItem(KEY);
+}
+
+export function searchQuery(filters: SearchFilters, offset: number): string {
+  const query = new URLSearchParams({ q: filters.q });
+  for (const key of ["mine", "from", "to", "media"] as const) {
+    if (filters[key] !== undefined) {
+      query.set(key, String(filters[key]));
+    }
+  }
+  query.set("offset", String(offset));
+  return query.toString();
 }
 
 export function client(token: string) {
@@ -68,6 +79,13 @@ export function client(token: string) {
       const query = Object.entries(where).map(([k, v]) => `${k}=${v}`).join("&");
       return call<Page<Message>>(`/api/chats/${chat}/messages${query ? `?${query}` : ""}`);
     },
+    chatSearch: (chat: number, q: string) => call<{ id: number; ts: number }[]>(`/api/chats/${chat}/search?q=${encodeURIComponent(q)}`),
+    timeline: (chat: number) => call<TimelineDay[]>(`/api/chats/${chat}/timeline?tz=${-new Date().getTimezoneOffset()}`),
+    mediaList: (chat: number, offset: number) => call<{ items: MediaItem[]; total: number }>(`/api/chats/${chat}/media?offset=${offset}`),
+    search: (filters: SearchFilters, offset: number) => call<{ hits: SearchHit[]; total: number }>(`/api/search?${searchQuery(filters, offset)}`),
+    people: () => call<string[]>("/api/people"),
+    me: () => call<{ name: string | null }>("/api/me"),
+    setMe: (name: string) => call("/api/me", "PUT", { name }),
     media,
     save,
   };

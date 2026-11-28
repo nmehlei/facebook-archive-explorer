@@ -31,6 +31,8 @@ internal static class ViewerApi
 
         app.MapGet("/api/people", () => Ask(() => state.Read(x => x.People())));
 
+        app.MapGet("/api/me", () => Ask(() => state.Read(x => new { name = x.Owner })));
+
         app.MapPut("/api/me", (MeRequest body) => Ask(() =>
         {
             var name = body.Name?.Trim();

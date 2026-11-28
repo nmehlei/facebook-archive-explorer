@@ -95,8 +95,11 @@ describe("chat view", () => {
         .mockResolvedValueOnce({ items: [msg(11, day(2), "Ann"), msg(12, day(2, 13), "Me")], hasMoreBefore: true, hasMoreAfter: false })
         .mockResolvedValueOnce({ items: [msg(10, day(1), "Ann")], hasMoreBefore: false, hasMoreAfter: true }),
       media: vi.fn(),
+      chatSearch: vi.fn(),
+      timeline: vi.fn().mockResolvedValue([]),
+      mediaList: vi.fn(),
     };
-    render(<ChatView api={api as never} chat={chat(1, "Crew")} t={t} locale="en" onBack={vi.fn()} />);
+    render(<ChatView api={api as never} chat={chat(1, "Crew")} t={t} locale="en" onBack={vi.fn()} focus={null} />);
 
     await screen.findByText("text 12");
     fireEvent.click(screen.getByText(t("loadEarlier")));

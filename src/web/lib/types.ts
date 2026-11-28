@@ -98,3 +98,33 @@ export interface Page<T> {
   hasMoreBefore: boolean;
   hasMoreAfter: boolean;
 }
+
+export interface SearchFilters {
+  q: string;
+  mine?: boolean;
+  from?: number;
+  to?: number;
+  media?: boolean;
+}
+
+export interface SearchHit {
+  chatId: number;
+  chatTitle: string;
+  messageId: number;
+  ts: number;
+  sender: string;
+  snippet: string;
+}
+
+export interface TimelineDay {
+  day: string;
+  count: number;
+}
+
+export interface MediaItem {
+  messageId: number;
+  ts: number;
+  kind: string;
+  url: string;
+  bytes: number;
+}

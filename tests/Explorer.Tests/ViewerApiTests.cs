@@ -186,6 +186,7 @@ public sealed class ViewerApiTests : IAsyncDisposable
         var client = await Start(root);
         var id = (await client.GetFromJsonAsync<JsonElement>("/api/chats"))[0].GetProperty("id").GetInt64();
 
+        var unknown = await client.GetFromJsonAsync<JsonElement>("/api/me");
         var people = await client.GetFromJsonAsync<JsonElement>("/api/people");
         var before = await client.GetFromJsonAsync<JsonElement>($"/api/chats/{id}/messages");
         var put = await client.PutAsJsonAsync("/api/me", new { name = "you" });
@@ -193,6 +194,8 @@ public sealed class ViewerApiTests : IAsyncDisposable
         var again = await Start(root); // a new start remembers it
         var remembered = await again.GetFromJsonAsync<JsonElement>($"/api/chats/{id}/messages");
 
+        Assert.Equal(JsonValueKind.Null, unknown.GetProperty("name").ValueKind);
+        Assert.Equal("you", (await client.GetFromJsonAsync<JsonElement>("/api/me")).GetProperty("name").GetString());
         Assert.Equal(2, people.GetArrayLength());
         Assert.False(before.GetProperty("items")[0].GetProperty("mine").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);

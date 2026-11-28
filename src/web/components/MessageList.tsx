@@ -11,9 +11,10 @@ interface Props {
   messages: Message[];
   loadMedia: (url: string) => Promise<string>;
   onSave?: (url: string, name: string) => void;
+  highlight?: number | null;
 }
 
-export function MessageList({ t, locale, messages, loadMedia, onSave }: Props) {
+export function MessageList({ t, locale, messages, loadMedia, onSave, highlight }: Props) {
   const group = new Set(messages.map((m) => m.sender)).size > 2;
   return (
     <ol className="messages">
@@ -21,16 +22,16 @@ export function MessageList({ t, locale, messages, loadMedia, onSave }: Props) {
         row.kind === "day" ? (
           <li key={row.key} className="day"><span>{formatDay(row.ts, locale)}</span></li>
         ) : (
-          <Bubble key={row.message.id} t={t} locale={locale} message={row.message} showSender={row.showSender} loadMedia={loadMedia} onSave={onSave} />
+          <Bubble key={row.message.id} t={t} locale={locale} message={row.message} showSender={row.showSender} loadMedia={loadMedia} onSave={onSave} marked={row.message.id === highlight} />
         ),
       )}
     </ol>
   );
 }
 
-function Bubble({ t, locale, message, showSender, loadMedia, onSave }: Omit<Props, "messages"> & { message: Message; showSender: boolean }) {
+function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight"> & { message: Message; showSender: boolean; marked: boolean }) {
   return (
-    <li className={`bubble ${message.mine ? "mine" : "theirs"}`} data-id={message.id}>
+    <li className={`bubble ${message.mine ? "mine" : "theirs"}${marked ? " marked" : ""}`} data-id={message.id}>
       {showSender && <div className="sender">{message.sender}</div>}
       {message.unsent && <div className="note">{t("unsent")}</div>}
       {message.callSeconds !== null && <div className="note">{t("call", { duration: formatDuration(message.callSeconds) })}</div>}

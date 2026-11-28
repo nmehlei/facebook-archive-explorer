@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CapsuleSetup } from "@/components/CapsuleSetup";
 import { ChatList } from "@/components/ChatList";
-import { ChatView } from "@/components/ChatView";
+import { ChatView, type Focus } from "@/components/ChatView";
+import { MePicker } from "@/components/MePicker";
+import { SearchPanel } from "@/components/SearchPanel";
 import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
 import { translator, type Key, type Locale } from "@/lib/i18n";
-import type { ChatSummary, Job, State } from "@/lib/types";
+import type { ChatSummary, Job, SearchHit, State } from "@/lib/types";
 
 export default function Page() {
   const [locale, setLocale] = useState<Locale>("en");
@@ -18,7 +20,10 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [changing, setChanging] = useState(false);
-  const [tab, setTab] = useState<"chats" | "guide" | null>(null);
+  const [tab, setTab] = useState<"chats" | "search" | "guide" | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [meKnown, setMeKnown] = useState(true);
+  const [meVersion, setMeVersion] = useState(0);
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [filter, setFilter] = useState("");
   const [chat, setChat] = useState<ChatSummary | null>(null);
@@ -82,6 +87,29 @@ export default function Page() {
   const imports = capsule?.imports ?? 0;
 
   useEffect(() => {
+    if (!api || !readable || running || setup) {
+      return;
+    }
+    let live = true;
+    api.me().then((me) => live && setMeKnown(me.name !== null), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, readable, running, setup, imports, meVersion]);
+
+  const openHit = useCallback(async (hit: SearchHit) => {
+    if (!api) {
+      return;
+    }
+    const found = (await api.chats("")).find((c) => c.id === hit.chatId);
+    if (found) {
+      setChat(found);
+      setFocus({ id: hit.messageId, key: Date.now() });
+      setTab("chats");
+    }
+  }, [api]);
+
+  useEffect(() => {
     // the chat list follows the capsule: new after an import, empty while it is being changed
     if (!api || shown !== "chats" || !readable || running || setup) {
       return;
@@ -94,7 +122,7 @@ export default function Page() {
   }, [api, shown, readable, running, setup, filter, imports]);
 
   return (
-    <main className={shown === "chats" && readable ? "wide" : undefined}>
+    <main className={shown !== "guide" && readable ? "wide" : undefined}>
       <header>
         <div>
           <h1>{t("appName")}</h1>
@@ -129,14 +157,21 @@ export default function Page() {
             {capsule?.available && !setup && readable && (
               <div className="tabs" role="tablist">
                 <button role="tab" aria-selected={shown === "chats"} onClick={() => setTab("chats")}>{t("tabChats")}</button>
+                <button role="tab" aria-selected={shown === "search"} onClick={() => setTab("search")}>{t("tabSearch")}</button>
                 <button role="tab" aria-selected={shown === "guide"} onClick={() => setTab("guide")}>{t("tabGuide")}</button>
               </div>
             )}
+            {capsule?.available && !setup && readable && !meKnown && shown !== "guide" && (
+              <MePicker api={api} t={t} onDone={() => setMeVersion((v) => v + 1)} />
+            )}
+            {capsule?.available && !setup && shown === "search" && readable && (
+              <SearchPanel api={api} t={t} locale={locale} onOpen={(hit) => void openHit(hit)} />
+            )}
             {capsule?.available && !setup && shown === "chats" && readable && (
               <div className={chat ? "viewer has-chat" : "viewer"}>
-                <ChatList t={t} locale={locale} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={setChat} />
+                <ChatList t={t} locale={locale} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={(c) => { setFocus(null); setChat(c); }} />
                 {chat ? (
-                  <ChatView api={api} chat={chat} t={t} locale={locale} onBack={() => setChat(null)} />
+                  <ChatView key={meVersion} api={api} chat={chat} t={t} locale={locale} focus={focus} onBack={() => setChat(null)} />
                 ) : (
                   <p className="muted pick">{t("pickChat")}</p>
                 )}
