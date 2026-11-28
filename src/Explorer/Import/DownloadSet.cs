@@ -88,7 +88,7 @@ public sealed class DownloadSet : IDisposable
     private static bool IsSafe(string path) =>
         path.Length > 0
         && !path.StartsWith('/')
-        && !path.Contains('\0', StringComparison.Ordinal)
+        && path.AsSpan().IndexOfAny('\0', '\n', '\r') < 0
         && !(path.Length > 1 && path[1] == ':')
         && !path.Split('/').Contains("..");
 

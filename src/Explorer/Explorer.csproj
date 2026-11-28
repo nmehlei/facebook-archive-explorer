@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Explorer.Tests" />
+    <EmbeddedResource Include="Capsule\FORMAT.md" LogicalName="FORMAT.md" />
   </ItemGroup>
 
 </Project>

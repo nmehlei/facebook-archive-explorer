@@ -1,0 +1,248 @@
+using System.Text.Json;
+
+namespace FacebookArchive.Capsule;
+
+public sealed record OriginalFile(string Path, long Bytes, string Sha256);
+
+public sealed record ImportEntry(string Id, DateTimeOffset AddedUtc, IReadOnlyList<OriginalFile> Files);
+
+public sealed record Manifest(int FormatVersion, Guid CapsuleId, int Generation, IReadOnlyList<ImportEntry> Imports);
+
+/// <summary>A problem to show the user. Messages never contain names from downloads.</summary>
+public sealed class CapsuleException(string message) : Exception(message);
+
+/// <summary>The capsule folder: layout, manifest, single-writer lock and recovery after an interrupted change.</summary>
+public sealed class CapsuleStore : IDisposable
+{
+    public const int FormatVersion = 1;
+    private const string ManifestFile = "capsule.json";
+
+    /// <summary>Marks originals/&lt;id&gt; as not yet committed; only such a folder may be removed by recovery.</summary>
+    internal const string PendingMarker = ".pending";
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // readable umlauts and emoji
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    private readonly FileStream _lock;
+
+    private CapsuleStore(string root, FileStream fileLock)
+    {
+        Root = root;
+        _lock = fileLock;
+        Manifest = null!;
+    }
+
+    public string Root { get; }
+    public Manifest Manifest { get; private set; }
+
+    private string In(string relative) => Path.Combine(Root, relative);
+
+    public static CapsuleStore OpenOrCreate(string root)
+    {
+        root = Path.GetFullPath(root);
+        if (File.Exists(Path.Combine(root, ManifestFile)))
+        {
+            return Open(root);
+        }
+        if (File.Exists(root) || (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(e => !IsLitter(e))))
+        {
+            throw new CapsuleException($"not a capsule and not empty: {root}");
+        }
+        CreatePrivateDirectory(root);
+        // the manifest goes first: from here on an interrupted creation is a capsule that Open can complete
+        AtomicFile.Write(Path.Combine(root, ManifestFile), JsonSerializer.Serialize(new Manifest(FormatVersion, Guid.NewGuid(), 0, []), Json));
+        return Open(root);
+    }
+
+    public static CapsuleStore Open(string root)
+    {
+        root = Path.GetFullPath(root);
+        if (!File.Exists(Path.Combine(root, ManifestFile)))
+        {
+            throw new CapsuleException($"no capsule at {root}");
+        }
+        FileStream fileLock;
+        try
+        {
+            fileLock = new FileStream(Path.Combine(root, ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException)
+        {
+            throw new CapsuleException("the capsule is in use by another instance (or cannot be written)");
+        }
+        var store = new CapsuleStore(root, fileLock);
+        try
+        {
+            store.Manifest = store.ReadManifest();
+            store.Recover();
+        }
+        catch
+        {
+            store.Dispose();
+            throw;
+        }
+        return store;
+    }
+
+    /// <summary>Swaps in new data. Writing capsule.json is the commit point.</summary>
+    public void Commit(Manifest next, string stagedDataDir)
+    {
+        if (Directory.Exists(In("data")))
+        {
+            Directory.Move(In("data"), In("data.old"));
+        }
+        Directory.Move(stagedDataDir, In("data"));
+        AtomicFile.Write(In(ManifestFile), JsonSerializer.Serialize(next, Json));
+        Manifest = next;
+        ClearPendingMarkers();
+        RefreshChecksums();
+        if (Directory.Exists(In("data.old")))
+        {
+            Directory.Delete(In("data.old"), recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Rewrites checksums.sha256. Originals keep the hashes of the manifest and media the hash in its name, so a
+    /// damaged or lost file is never accepted as the new truth.
+    /// </summary>
+    public void RefreshChecksums()
+    {
+        var known = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (path, hash) in Checksums.Read(Root))
+        {
+            if (path.StartsWith("app/", StringComparison.Ordinal))
+            {
+                known[path] = hash;
+            }
+        }
+        foreach (var file in Manifest.Imports.SelectMany(i => i.Files))
+        {
+            known[file.Path] = file.Sha256;
+        }
+        if (Directory.Exists(In("media")))
+        {
+            foreach (var file in Directory.EnumerateFiles(In("media"), "*", SearchOption.AllDirectories))
+            {
+                var hash = Path.GetFileNameWithoutExtension(file);
+                if (hash.Length == 64 && hash.All(char.IsAsciiHexDigitLower))
+                {
+                    known[Path.GetRelativePath(Root, file).Replace(Path.DirectorySeparatorChar, '/')] = hash;
+                }
+            }
+        }
+        Checksums.Write(Root, Manifest.Generation, known);
+    }
+
+    public void Dispose() => _lock.Dispose();
+
+    internal static void CreatePrivateDirectory(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(path);
+        }
+        else
+        {
+            Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    private static bool IsLitter(string path) => Path.GetFileName(path) is ".DS_Store" or "Thumbs.db";
+
+    private Manifest ReadManifest()
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(In(ManifestFile)));
+            if (doc.RootElement.GetProperty("formatVersion").GetInt32() > FormatVersion)
+            {
+                throw new CapsuleException("this capsule was written by a newer version — use that version");
+            }
+            return doc.RootElement.Deserialize<Manifest>(Json)!;
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new CapsuleException("capsule.json is damaged — restore the capsule from your second copy");
+        }
+    }
+
+    private void ClearPendingMarkers()
+    {
+        foreach (var marker in Manifest.Imports.Select(i => In($"originals/{i.Id}/{PendingMarker}")).Where(File.Exists))
+        {
+            File.Delete(marker);
+        }
+    }
+
+    private int DataGeneration()
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(In("data/index.json")));
+            return doc.RootElement.GetProperty("generation").GetInt32();
+        }
+        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return -1;
+        }
+    }
+
+    private void Recover()
+    {
+        if (Directory.Exists(In("data.old")))
+        {
+            if (DataGeneration() == Manifest.Generation)
+            {
+                Directory.Delete(In("data.old"), recursive: true);
+            }
+            else
+            {
+                if (Directory.Exists(In("data")))
+                {
+                    Directory.Delete(In("data"), recursive: true);
+                }
+                Directory.Move(In("data.old"), In("data"));
+            }
+        }
+        if (Directory.Exists(In(".staging")))
+        {
+            Directory.Delete(In(".staging"), recursive: true);
+        }
+
+        CreatePrivateDirectory(In("originals"));
+        CreatePrivateDirectory(In("media"));
+        foreach (var directory in Directory.GetDirectories(In("originals")))
+        {
+            if (!Manifest.Imports.Any(i => i.Id == Path.GetFileName(directory))
+                && File.Exists(Path.Combine(directory, PendingMarker)))
+            {
+                Directory.Delete(directory, recursive: true); // an import that never committed
+            }
+        }
+        ClearPendingMarkers();
+
+        // completes an interrupted creation; never invents data for a capsule that had some
+        if (Manifest.Generation == 0 && !File.Exists(In("data/index.json")))
+        {
+            CreatePrivateDirectory(In("data"));
+            AtomicFile.Write(In("data/index.json"),
+                JsonSerializer.Serialize(new { formatVersion = FormatVersion, generation = 0, chats = Array.Empty<object>() }, Json));
+        }
+        if (Manifest.Generation == 0 && !File.Exists(In("FORMAT.md")))
+        {
+            using var source = typeof(CapsuleStore).Assembly.GetManifestResourceStream("FORMAT.md")!;
+            using var target = File.Create(In("FORMAT.md"));
+            source.CopyTo(target);
+        }
+        if (Checksums.Generation(Root) != Manifest.Generation)
+        {
+            RefreshChecksums();
+        }
+    }
+}
