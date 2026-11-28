@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace FacebookArchive.Capsule;
 
@@ -30,7 +31,8 @@ public static class Checksums
         }
         foreach (var path in Files(root))
         {
-            if (!entries.ContainsKey(path))
+            // originals are listed only as the manifest records them: anything else stays "unexpected"
+            if (!entries.ContainsKey(path) && !IsLitter(path) && !path.StartsWith("originals/", StringComparison.Ordinal))
             {
                 entries[path] = HashFile(Path.Combine(root, path));
             }
@@ -82,7 +84,10 @@ public static class Checksums
         {
             if (!expected.TryGetValue(path, out var hash))
             {
-                unexpected.Add(path);
+                if (!IsLitter(path))
+                {
+                    unexpected.Add(path);
+                }
                 continue;
             }
             seen.Add(path);
@@ -98,13 +103,56 @@ public static class Checksums
                 damaged.Add(path);
             }
         }
+        // a list rewritten after a failure must not hide that the chats refer to a file that is gone
+        var gone = (ReferencedMedia(root) ?? []).Where(p => !File.Exists(Path.Combine(root, p)));
         return new(
             [.. damaged.Order(StringComparer.Ordinal)],
-            [.. expected.Keys.Where(p => !seen.Contains(p)).Order(StringComparer.Ordinal)],
+            [.. expected.Keys.Where(p => !seen.Contains(p)).Union(gone).Order(StringComparer.Ordinal)],
             [.. unexpected.Order(StringComparer.Ordinal)]);
     }
 
-    /// <summary>The capsule's files without scratch and operating-system litter.</summary>
+    /// <summary>Every mediaPath the chats mention, or null if the chats cannot be read completely.</summary>
+    internal static HashSet<string>? ReferencedMedia(string root)
+    {
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        var chats = Path.Combine(root, "data", "chats");
+        if (!Directory.Exists(chats))
+        {
+            return used;
+        }
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(chats, "*.json").Where(f => !IsLitter(f)))
+            {
+                using var stream = File.OpenRead(file);
+                using var chat = JsonDocument.Parse(stream);
+                foreach (var message in chat.RootElement.GetProperty("messages").EnumerateArray())
+                {
+                    foreach (var attachment in message.GetProperty("attachments").EnumerateArray())
+                    {
+                        if (attachment.TryGetProperty("mediaPath", out var path))
+                        {
+                            used.Add(path.GetString()!);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return null;
+        }
+        return used;
+    }
+
+    /// <summary>Files the operating system drops anywhere. Ignored unless a download brought them along.</summary>
+    internal static bool IsLitter(string path)
+    {
+        var name = Path.GetFileName(path);
+        return name is ".DS_Store" or "Thumbs.db" || name.StartsWith("._", StringComparison.Ordinal);
+    }
+
+    /// <summary>The capsule's files without scratch files.</summary>
     private static IEnumerable<string> Files(string root)
     {
         var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
@@ -112,8 +160,7 @@ public static class Checksums
             .Select(f => Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'))
             .Where(p => p is not (".lock" or FileName or "capsule.json.tmp" or FileName + ".tmp")
                 && !p.StartsWith(".staging/", StringComparison.Ordinal)
-                && !p.StartsWith("data.old/", StringComparison.Ordinal)
-                && Path.GetFileName(p) is not (".DS_Store" or "Thumbs.db"));
+                && !p.StartsWith("data.old/", StringComparison.Ordinal));
     }
 }
 

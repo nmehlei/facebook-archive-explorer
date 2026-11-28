@@ -4,7 +4,8 @@ namespace FacebookArchive.Capsule;
 
 public sealed record OriginalFile(string Path, long Bytes, string Sha256);
 
-public sealed record ImportEntry(string Id, DateTimeOffset AddedUtc, IReadOnlyList<OriginalFile> Files);
+/// <param name="SkippedEntries">Links and unsafe names of a folder input, which could not be kept.</param>
+public sealed record ImportEntry(string Id, DateTimeOffset AddedUtc, IReadOnlyList<OriginalFile> Files, int SkippedEntries = 0);
 
 public sealed record Manifest(int FormatVersion, Guid CapsuleId, int Generation, IReadOnlyList<ImportEntry> Imports);
 
@@ -49,11 +50,12 @@ public sealed class CapsuleStore : IDisposable
         {
             return Open(root);
         }
-        if (File.Exists(root) || (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(e => !IsLitter(e))))
+        if (File.Exists(root) || (Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(e => !Checksums.IsLitter(e))))
         {
             throw new CapsuleException($"not a capsule and not empty: {root}");
         }
         CreatePrivateDirectory(root);
+        MakePrivate(root); // a folder the user made beforehand is usually readable by others
         // the manifest goes first: from here on an interrupted creation is a capsule that Open can complete
         AtomicFile.Write(Path.Combine(root, ManifestFile), JsonSerializer.Serialize(new Manifest(FormatVersion, Guid.NewGuid(), 0, []), Json));
         return Open(root);
@@ -153,7 +155,21 @@ public sealed class CapsuleStore : IDisposable
         }
     }
 
-    private static bool IsLitter(string path) => Path.GetFileName(path) is ".DS_Store" or "Thumbs.db";
+    private static void MakePrivate(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        try
+        {
+            File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // e.g. a file system without permissions
+        }
+    }
 
     private Manifest ReadManifest()
     {
@@ -193,8 +209,31 @@ public sealed class CapsuleStore : IDisposable
         }
     }
 
+    /// <summary>Removes stored attachments no chat refers to. Does nothing unless the chats are complete.</summary>
+    internal bool RemoveUnreferencedMedia()
+    {
+        if (DataGeneration() != Manifest.Generation || Checksums.ReferencedMedia(Root) is not { } used || !Directory.Exists(In("media")))
+        {
+            return false;
+        }
+        var removed = false;
+        foreach (var file in Directory.GetFiles(In("media"), "*", SearchOption.AllDirectories))
+        {
+            var hash = Path.GetFileNameWithoutExtension(file);
+            if (hash.Length == 64 && hash.All(char.IsAsciiHexDigitLower)
+                && !used.Contains(Path.GetRelativePath(Root, file).Replace(Path.DirectorySeparatorChar, '/')))
+            {
+                File.Delete(file);
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
     private void Recover()
     {
+        // an import or reread was cut off, before or after its commit
+        var interrupted = Directory.Exists(In(".staging")) || Directory.Exists(In("data.old"));
         if (Directory.Exists(In("data.old")))
         {
             if (DataGeneration() == Manifest.Generation)
@@ -210,11 +249,6 @@ public sealed class CapsuleStore : IDisposable
                 Directory.Move(In("data.old"), In("data"));
             }
         }
-        if (Directory.Exists(In(".staging")))
-        {
-            Directory.Delete(In(".staging"), recursive: true);
-        }
-
         CreatePrivateDirectory(In("originals"));
         CreatePrivateDirectory(In("media"));
         foreach (var directory in Directory.GetDirectories(In("originals")))
@@ -240,9 +274,15 @@ public sealed class CapsuleStore : IDisposable
             using var target = File.Create(In("FORMAT.md"));
             source.CopyTo(target);
         }
-        if (Checksums.Generation(Root) != Manifest.Generation)
+        var removed = interrupted && RemoveUnreferencedMedia();
+        if (removed || Checksums.Generation(Root) != Manifest.Generation)
         {
             RefreshChecksums();
+        }
+        // last: while it exists, a repeated recovery still knows there is something to clean up
+        if (Directory.Exists(In(".staging")))
+        {
+            Directory.Delete(In(".staging"), recursive: true);
         }
     }
 }

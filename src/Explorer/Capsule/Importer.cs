@@ -15,7 +15,7 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
 
     private readonly Func<string, long> _freeBytes = freeBytes ?? (path => new DriveInfo(path).AvailableFreeSpace);
 
-    private sealed record Input(bool IsZip, string FullPath, List<(string Relative, string Source, long Bytes, string Sha256)> Files);
+    private sealed record Input(bool IsZip, int Skipped, List<(string Relative, string Source, long Bytes, string Sha256)> Files);
 
     private string In(string relative) => Path.Combine(store.Root, relative);
 
@@ -46,12 +46,15 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         while (Directory.Exists(In($"originals/{id}")));
 
         var added = false;
+        var before = store.Manifest.Generation;
         try
         {
             var files = CopyOriginals(id, inputs);
             added = true;
-            var entry = new ImportEntry(id, DateTimeOffset.UtcNow, files);
-            return new(false, Rebuild(store.Manifest with { Imports = [.. store.Manifest.Imports, entry] }));
+            var entry = new ImportEntry(id, DateTimeOffset.UtcNow, files, inputs.Sum(i => i.Skipped));
+            var report = Rebuild(store.Manifest with { Imports = [.. store.Manifest.Imports, entry] });
+            DeleteStaging();
+            return new(false, report);
         }
         catch
         {
@@ -60,24 +63,32 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
             {
                 Directory.Delete(In($"originals/{id}"), recursive: true);
             }
+            // after the commit, .staging stays: it tells the next open to finish the clean-up
+            if (store.Manifest.Generation == before)
+            {
+                DeleteStaging();
+            }
             throw;
-        }
-        finally
-        {
-            DeleteStaging();
         }
     }
 
     /// <summary>Re-reads every original, e.g. with a newer version of this program.</summary>
     public ImportReport Rebuild()
     {
+        var before = store.Manifest.Generation;
         try
         {
-            return Rebuild(store.Manifest);
-        }
-        finally
-        {
+            var report = Rebuild(store.Manifest);
             DeleteStaging();
+            return report;
+        }
+        catch
+        {
+            if (store.Manifest.Generation == before)
+            {
+                DeleteStaging();
+            }
+            throw;
         }
     }
 
@@ -119,7 +130,7 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
             {
                 throw new CapsuleException($"input {number} is empty");
             }
-            return new Input(!isFolder, full,
+            return new Input(!isFolder, isFolder ? set.SkippedEntries : 0,
                 [.. files.Select(f => (f.Item1, f.Item2, new FileInfo(f.Item2).Length, Checksums.HashFile(f.Item2)))]);
         }
         catch (InvalidDataException)
@@ -163,47 +174,62 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         VerifyOriginals(manifest);
         var sets = new List<DownloadSet>();
         var newMedia = new List<string>();
-        var committed = false;
+        var generation = manifest.Generation + 1;
         try
         {
             var counts = new ImportCounts();
             var chats = new List<List<Chat>>();
+            var parts = new List<List<(DownloadSet Set, List<Chat> Chats)>>();
             var summaries = new List<ImportSummary>();
             string? owner = null;
             foreach (var import in manifest.Imports)
             {
-                var set = OpenImport(import.Id);
-                sets.Add(set);
-                counts.SkippedEntries += set.SkippedEntries;
-                owner = RegularReader.ReadOwnerName(set) ?? owner;
-                List<Chat> read = [.. RegularReader.Read(set, counts), .. E2eeReader.Read(set, counts)];
-                chats.Add(read);
-                summaries.Add(Summarise(import.Id, set, read));
+                counts.SkippedEntries += import.SkippedEntries;
+                var read = new List<(DownloadSet, List<Chat>)>();
+                // each ZIP or folder is read on its own: two downloads given together share their file names
+                foreach (var set in OpenParts(import.Id))
+                {
+                    sets.Add(set);
+                    counts.SkippedEntries += set.SkippedEntries;
+                    owner = RegularReader.ReadOwnerName(set) ?? owner;
+                    read.Add((set, [.. RegularReader.Read(set, counts), .. E2eeReader.Read(set, counts)]));
+                }
+                parts.Add(read);
+                summaries.Add(Summarise(import.Id, read));
             }
 
+            // attachments: the part that names the file first, then its import, then the others newest first
             var stored = new Dictionary<Entry, (string Path, long Bytes)>(ReferenceEqualityComparer.Instance);
-            for (var i = 0; i < chats.Count; i++)
+            var newestFirst = sets.AsEnumerable().Reverse().ToList();
+            foreach (var import in parts)
             {
-                var own = sets[i];
-                List<DownloadSet> search = [own, .. sets.AsEnumerable().Reverse().Where(s => s != own)];
-                chats[i] = [.. chats[i].Select(c => Resolve(c, search, stored, newMedia))];
+                var resolved = new List<Chat>();
+                foreach (var (set, read) in import)
+                {
+                    List<DownloadSet> search = [set, .. import.Select(p => p.Set), .. newestFirst];
+                    search = [.. search.Distinct()];
+                    resolved.AddRange(read.Select(c => Resolve(c, search, stored, newMedia)));
+                }
+                chats.Add(resolved);
             }
 
             var merged = Merger.Merge([.. chats]);
-            var generation = manifest.Generation + 1;
             var staged = In(".staging/data");
             CapsuleStore.CreatePrivateDirectory(In(".staging"));
             var report = DataWriter.Write(staged, generation, owner, merged, counts, summaries);
             store.Commit(manifest with { Generation = generation }, staged);
-            committed = true;
 
-            RemoveUnreferencedMedia(merged);
+            if (store.RemoveUnreferencedMedia())
+            {
+                store.RefreshChecksums();
+            }
             return report;
         }
         finally
         {
             sets.ForEach(s => s.Dispose());
-            if (!committed)
+            // once capsule.json names this generation, its media must stay, even if a later step failed
+            if (store.Manifest.Generation < generation)
             {
                 newMedia.ForEach(File.Delete);
             }
@@ -223,9 +249,9 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         }
     }
 
-    private DownloadSet OpenImport(string id)
+    private IEnumerable<DownloadSet> OpenParts(string id)
     {
-        var parts = new List<string>();
+        var parts = new List<(int Number, string Path)>();
         foreach (var kind in new[] { "zip", "dir" })
         {
             var folder = In($"originals/{id}/{kind}");
@@ -233,16 +259,19 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
             {
                 continue;
             }
-            foreach (var numbered in Directory.GetDirectories(folder).Order(StringComparer.Ordinal))
+            foreach (var numbered in Directory.GetDirectories(folder))
             {
-                parts.AddRange(kind == "zip" ? Directory.GetFiles(numbered) : [numbered]);
+                var number = int.Parse(Path.GetFileName(numbered), System.Globalization.CultureInfo.InvariantCulture);
+                var files = kind == "zip" ? Directory.GetFiles(numbered).Where(f => !Checksums.IsLitter(f)) : [numbered];
+                parts.AddRange(files.Select(f => (number, f)));
             }
         }
-        return DownloadSet.Open(parts);
+        return parts.OrderBy(p => p.Number).Select(p => DownloadSet.Open([p.Path]));
     }
 
-    private static ImportSummary Summarise(string id, DownloadSet set, List<Chat> chats)
+    private static ImportSummary Summarise(string id, List<(DownloadSet Set, List<Chat> Chats)> parts)
     {
+        var chats = parts.SelectMany(p => p.Chats).ToList();
         var regular = chats.Any(c => c.Source == SourceKind.Regular);
         var encrypted = chats.Any(c => c.Source == SourceKind.E2ee);
         var kind = (regular, encrypted) switch
@@ -250,11 +279,12 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
             (true, true) => "mixed",
             (true, false) => "regular",
             (false, true) => "e2ee",
-            _ => RegularReader.IsHtmlDownload(set) ? "html" : "unread",
+            _ => parts.Any(p => RegularReader.IsHtmlDownload(p.Set)) ? "html" : "unread",
         };
         var messages = chats.SelectMany(c => c.Messages).ToList();
         var (first, last) = DataWriter.Range(messages);
-        return new(id, kind, chats.Count, messages.Count, first, last);
+        var distinct = chats.Select(c => c.Key ?? c.Title).Distinct(StringComparer.Ordinal).Count();
+        return new(id, kind, distinct, messages.Count, first, last);
     }
 
     private Chat Resolve(Chat chat, List<DownloadSet> search, Dictionary<Entry, (string, long)> stored, List<string> newMedia)
@@ -311,29 +341,6 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
             File.Move(temporary, path, overwrite: true);
         }
         return (relative, bytes);
-    }
-
-    private void RemoveUnreferencedMedia(IReadOnlyList<MergedChat> chats)
-    {
-        var used = chats
-            .SelectMany(c => c.Messages)
-            .SelectMany(m => m.Attachments)
-            .Select(a => a.MediaPath)
-            .OfType<string>()
-            .ToHashSet(StringComparer.Ordinal);
-        var removed = false;
-        foreach (var file in Directory.GetFiles(In("media"), "*", SearchOption.AllDirectories))
-        {
-            if (!used.Contains(Path.GetRelativePath(store.Root, file).Replace(Path.DirectorySeparatorChar, '/')))
-            {
-                File.Delete(file);
-                removed = true;
-            }
-        }
-        if (removed)
-        {
-            store.RefreshChecksums();
-        }
     }
 
     private void DeleteStaging()

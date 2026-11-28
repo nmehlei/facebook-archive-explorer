@@ -14,10 +14,11 @@ public static class E2eeReader
     };
 
     public static bool Recognises(JsonElement root) =>
-        root.Get("messages") is { ValueKind: JsonValueKind.Array } messages
-        && messages.GetArrayLength() > 0
-        && messages[0].String("senderName") is not null
-        && messages[0].Long("timestamp") is not null;
+        root.Items("messages").Any(m => m.String("senderName") is not null && m.Long("timestamp") is not null);
+
+    /// <summary>A chat in a shape this version does not know: it must be counted, not passed over.</summary>
+    private static bool LooksLikeAChat(JsonElement root) =>
+        root.Items("messages").Any() && (root.Get("participants") is not null || root.Get("threadName") is not null);
 
     public static IEnumerable<Chat> Read(DownloadSet set, ImportCounts counts)
     {
@@ -27,10 +28,19 @@ public static class E2eeReader
             {
                 continue;
             }
-            // attached .json files and the regular download's other data are not chats: ignored, not "unreadable"
             using var doc = Json.Parse(entry);
-            if (doc is null || !Recognises(doc.RootElement))
+            if (doc is null)
             {
+                counts.UnreadableFiles++;
+                continue;
+            }
+            // the regular download's other data is not a chat: ignored, not "unreadable"
+            if (!Recognises(doc.RootElement))
+            {
+                if (LooksLikeAChat(doc.RootElement))
+                {
+                    counts.UnreadableFiles++;
+                }
                 continue;
             }
             var slash = entry.Path.LastIndexOf('/');

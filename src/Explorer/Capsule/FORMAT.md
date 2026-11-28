@@ -18,7 +18,8 @@ A copy of Facebook chats that can be read without Facebook and without the progr
 
 `originals/` is the source. `data/` and `media/` are derived from it and can be rebuilt.
 
-`imports[]`: `id`, `addedUtc`, `files[]` with `path`, `bytes`, `sha256`.
+`imports[]`: `id`, `addedUtc`, `files[]` with `path`, `bytes`, `sha256`, and `skippedEntries` (links or unsafe
+names in an imported folder that were not kept).
 
 ## data/index.json
 
