@@ -1,0 +1,19 @@
+# build output
+bin/
+obj/
+publish/
+artifacts/
+*.user
+.vs/
+.idea/
+
+# NEVER commit real data: keep downloads and capsules outside the repo.
+*.zip
+*.db
+*.sqlite
+demo-download/
+/*capsule*/
+samples-private/
+
+# agent scratch
+.superpowers/
