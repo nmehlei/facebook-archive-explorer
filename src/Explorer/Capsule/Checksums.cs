@@ -43,6 +43,10 @@ public static class Checksums
     /// <summary>Records one file the program changed itself. Every other hash stays, so damage stays visible.</summary>
     public static void Set(string root, string relativePath)
     {
+        if (!File.Exists(Path.Combine(root, FileName)))
+        {
+            return; // a missing list stays missing until an import writes a complete one
+        }
         var entries = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var (path, hash) in Read(root))
         {
@@ -175,7 +179,7 @@ public static class Checksums
         var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.None, IgnoreInaccessible = false };
         return Directory.EnumerateFiles(root, "*", options)
             .Select(f => Path.GetRelativePath(root, f).Replace(Path.DirectorySeparatorChar, '/'))
-            .Where(p => p is not (".lock" or FileName or "capsule.json.tmp" or FileName + ".tmp")
+            .Where(p => p is not (".lock" or FileName or "capsule.json.tmp" or "guide.json.tmp" or FileName + ".tmp")
                 && !p.StartsWith(".staging/", StringComparison.Ordinal)
                 && !p.StartsWith("data.old/", StringComparison.Ordinal));
     }

@@ -9,7 +9,7 @@ public sealed record ImportResult(bool AlreadyPresent, ImportReport Report);
 /// Adds downloads to the capsule. An import copies the files unchanged into originals/ and then rebuilds data/ and
 /// media/ from every original, so merging is deterministic and a better reader can redo it at any time.
 /// </summary>
-public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes = null)
+public sealed partial class Importer(CapsuleStore store, Func<string, long>? freeBytes = null)
 {
     private const long SpareBytes = 500L * 1024 * 1024;
 
@@ -110,7 +110,7 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         {
             throw new CapsuleException($"input {number} is not a ZIP file or a folder");
         }
-        if (Contains(store.Root, full) || (isFolder && Contains(full, store.Root)))
+        if (FolderPaths.Contains(store.Root, full) || (isFolder && FolderPaths.Contains(full, store.Root)))
         {
             throw new CapsuleException($"input {number} and the capsule must not contain each other");
         }
@@ -122,6 +122,11 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         try
         {
             using var set = DownloadSet.Open([full]);
+            if (isFolder && !LooksLikeADownload(full, set))
+            {
+                throw new CapsuleException(
+                    $"input {number} is a folder that does not look like a Facebook download — give the ZIP files or the unpacked download itself");
+            }
             set.Verify();
             var files = isFolder
                 ? set.Entries.Select(e => (e.Path, Path.Combine(full, e.Path))).ToList()
@@ -139,8 +144,35 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         }
     }
 
-    private static bool Contains(string folder, string path) =>
-        path == folder || path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+    /// <summary>
+    /// An import is permanent, so a folder must clearly be a download — not Documents or Downloads picked by
+    /// mistake. Meta's folders must sit at its top, or one level down if that is all the folder holds.
+    /// </summary>
+    private static bool LooksLikeADownload(string folder, DownloadSet set)
+    {
+        var top = Directory.EnumerateFileSystemEntries(folder)
+            .Where(e => !Checksums.IsLitter(e) && !Path.GetFileName(e).StartsWith('.'))
+            .ToList();
+        var wrapper = top is [var only] && Directory.Exists(only) ? Path.GetFileName(only) + "/" : "";
+        return set.Entries.Any(e =>
+        {
+            var path = wrapper.Length > 0 && e.Path.StartsWith(wrapper, StringComparison.Ordinal) ? e.Path[wrapper.Length..] : e.Path;
+            return MetaFolder().IsMatch(path)
+                || (!path.Contains('/') && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) && IsChatFile(e));
+        });
+    }
+
+    private static bool IsChatFile(Entry entry)
+    {
+        using var doc = Json.Parse(entry);
+        return doc is not null
+            && doc.RootElement.Get("messages") is { ValueKind: System.Text.Json.JsonValueKind.Array }
+            && (doc.RootElement.Get("participants") is not null || doc.RootElement.Get("threadName") is not null);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        "^(your_facebook_activity|personal_information|messages/(inbox|archived_threads|filtered_threads|message_requests|e2ee_cutover|legacy_threads))/")]
+    private static partial System.Text.RegularExpressions.Regex MetaFolder();
 
     private List<OriginalFile> CopyOriginals(string id, List<Input> inputs)
     {

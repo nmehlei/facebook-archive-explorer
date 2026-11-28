@@ -26,7 +26,7 @@ Your browser opens a page that leads you through six steps:
 5. Check what arrived: chats, messages per year, missing photos.
 6. Make a verified second copy on another disk.
 
-The program only reads your downloads, listens on this computer only, and sends nothing. The links to Meta open
+An unpacked download can be added as a folder; other folders are refused. The program only reads your downloads, listens on this computer only, and sends nothing. The links to Meta open
 only when you click them; it never asks for your Facebook password. Keep it running while it works, and use the
 link it prints in the terminal (it carries a one-time key).
 

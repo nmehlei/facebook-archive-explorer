@@ -18,8 +18,8 @@ const capsule: Capsule = {
   steps: ids.map((id) => ({ id, done: id === "request-regular", automatic: id === "request-regular" || id === "second-copy" })),
 };
 
-function renderGuide(onTick = vi.fn()) {
-  return render(<Guide t={t} capsule={capsule} busy={false} onTick={onTick} onChooseFiles={vi.fn()} onExport={vi.fn()} />);
+function renderGuide(onTick = vi.fn(), imports = 0) {
+  return render(<Guide t={t} capsule={{ ...capsule, imports }} busy={false} onTick={onTick} onChooseFiles={vi.fn()} onExport={vi.fn()} />);
 }
 
 const step = (container: HTMLElement, id: string) => container.querySelector(`[data-step="${id}"]`) as HTMLElement;
@@ -34,15 +34,19 @@ describe("guide", () => {
   });
 
   it("offers a tick box only for steps the capsule cannot prove", () => {
-    const { container } = renderGuide();
+    const { container } = renderGuide(vi.fn(), 1);
     expect(step(container, "request-regular").querySelector("input[type=checkbox]")).toBeNull();
     expect(step(container, "second-copy").querySelector("input[type=checkbox]")).toBeNull();
     expect(step(container, "check-report").querySelector("input[type=checkbox]")).not.toBeNull();
   });
 
+  it("asks to check the report only once something has arrived", () => {
+    expect(step(renderGuide().container, "check-report").querySelector("input[type=checkbox]")).toBeNull();
+  });
+
   it("reports a tick", () => {
     const onTick = vi.fn();
-    const { container } = renderGuide(onTick);
+    const { container } = renderGuide(onTick, 1);
     fireEvent.click(step(container, "check-report").querySelector("input[type=checkbox]")!);
     expect(onTick).toHaveBeenCalledWith("check-report", true);
   });
@@ -68,6 +72,15 @@ describe("report", () => {
     expect(screen.getByText(t("warnHtml"))).toBeTruthy();
     expect(screen.getByText(t("warnMissing", { count: 2 }))).toBeTruthy();
     expect(screen.getByText(t("provisional"))).toBeTruthy();
+  });
+});
+
+describe("report per download", () => {
+  it("shows what each download covers", () => {
+    const imports = [{ id: "1", kind: "regular" as const, chats: 2, messages: 9, first: "2012-03-01T00:00:00Z", last: "2019-01-02T00:00:00Z" }];
+    const { container } = render(<Report t={t} report={{ ...report, imports }} />);
+    expect(container.textContent).toContain("2012-03-01 – 2019-01-02");
+    expect(container.textContent).toContain(t("kind_regular"));
   });
 });
 

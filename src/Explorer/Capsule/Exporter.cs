@@ -7,7 +7,7 @@ public static class Exporter
     {
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
         var partial = target + ".partial";
-        if (Contains(store.Root, target) || Contains(target, store.Root))
+        if (FolderPaths.Contains(store.Root, target) || FolderPaths.Contains(target, store.Root))
         {
             throw new CapsuleException("the copy and the capsule must not contain each other");
         }
@@ -63,7 +63,4 @@ public static class Exporter
             }
         }
     }
-
-    private static bool Contains(string folder, string path) =>
-        path == folder || path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 }

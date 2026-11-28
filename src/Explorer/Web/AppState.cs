@@ -46,9 +46,9 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
         {
             using var store = CapsuleStore.Open(_capsule);
         }
-        catch (CapsuleException)
+        catch (Exception)
         {
-            // in use or from a newer version: the next operation says so
+            // in use, newer, not writable, damaged: the page must still start, and the next operation says why
         }
     }
 

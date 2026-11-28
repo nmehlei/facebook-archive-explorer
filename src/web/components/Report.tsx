@@ -27,6 +27,18 @@ export function Report({ t, report }: { t: Translate; report: ImportReport }) {
           </tbody>
         </table>
       )}
+      {report.imports.length > 0 && (
+        <>
+          <h3>{t("downloads")}</h3>
+          <ul className="downloads">
+            {report.imports.map((download) => (
+              <li key={download.id}>
+                {t(`kind_${download.kind}`)}: {day(download.first)} – {day(download.last)}, {download.messages.toLocaleString()} {t("messages")}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {report.htmlImports > 0 && <p className="warning">{t("warnHtml")}</p>}
       {report.unreadImports > 0 && <p className="warning">{t("warnUnread")}</p>}
       {report.missingAttachments > 0 && <p className="warning">{t("warnMissing", { count: report.missingAttachments })}</p>}

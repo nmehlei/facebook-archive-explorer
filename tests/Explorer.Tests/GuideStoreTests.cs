@@ -25,8 +25,8 @@ public sealed class GuideStoreTests : IDisposable
     public void SetDone_Persists_AndCheckStillPasses()
     {
         GuideStore.SetDone(_store, "request-regular", true);
-        GuideStore.SetDone(_store, "check-report", true);
-        GuideStore.SetDone(_store, "check-report", false);
+        GuideStore.SetDone(_store, "save-files", true);
+        GuideStore.SetDone(_store, "save-files", false);
 
         Assert.Equal(["request-regular"], GuideStore.Read(_store.Root).Done);
         Assert.True(Checksums.Check(_store.Root).Ok);

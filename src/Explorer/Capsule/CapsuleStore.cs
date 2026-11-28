@@ -73,7 +73,7 @@ public sealed class CapsuleStore : IDisposable
         {
             fileLock = new FileStream(Path.Combine(root, ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new CapsuleException("the capsule is in use by another instance (or cannot be written)");
         }
@@ -275,7 +275,13 @@ public sealed class CapsuleStore : IDisposable
             source.CopyTo(target);
         }
         var removed = interrupted && RemoveUnreferencedMedia();
-        if (removed || Checksums.Generation(Root) != Manifest.Generation)
+        // A list that is merely out of date is rewritten. A missing or unreadable one is damage for `check` to
+        // report: writing a new one would accept whatever is on disk. Only a new capsule gets its first list.
+        var listed = Checksums.Generation(Root);
+        var outdated = File.Exists(In(Checksums.FileName))
+            ? listed >= 0 && (removed || listed != Manifest.Generation)
+            : Manifest.Generation == 0;
+        if (outdated)
         {
             RefreshChecksums();
         }

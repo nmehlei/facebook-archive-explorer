@@ -111,11 +111,12 @@ public sealed class WebTests : IAsyncDisposable
         Assert.Equal(_dir["capsule"], before.GetProperty("suggested").GetString());
 
         Assert.True((await client.PostAsJsonAsync("/api/capsule", new { path = _dir["capsule"] })).IsSuccessStatusCode);
-        Assert.True((await client.PutAsJsonAsync("/api/guide", new { step = "check-report", done = true })).IsSuccessStatusCode);
         Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/import", new { paths = downloads })).StatusCode);
         var imported = await Finished(client);
 
         Assert.Equal("done", imported.GetProperty("job").GetProperty("state").GetString());
+        Assert.True((await client.PutAsJsonAsync("/api/guide", new { step = "check-report", done = true })).IsSuccessStatusCode);
+        imported = await State(client);
         Assert.Equal(3, imported.GetProperty("capsule").GetProperty("report").GetProperty("chats").GetInt32());
         Assert.True(Step(imported, "add-files") && Step(imported, "request-e2ee") && Step(imported, "check-report"));
         Assert.False(Step(imported, "second-copy"));

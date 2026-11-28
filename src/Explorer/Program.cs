@@ -120,7 +120,9 @@ public static class Program
         var url = $"{address.TrimEnd('/')}/?token={token}";
         await output.WriteLineAsync($"facebook-archive-explorer {Version()}");
         await output.WriteLineAsync($"open: {url}   (Ctrl+C to stop)");
-        if (!noBrowser && !BrowserLauncher.TryOpen(url))
+        // on Linux a command line is readable by other users, and the link carries the key: open a private file instead
+        using var redirect = !noBrowser && OperatingSystem.IsLinux() ? BrowserLauncher.WriteRedirect(url) : null;
+        if (!noBrowser && !BrowserLauncher.TryOpen(redirect?.Path ?? url))
         {
             await output.WriteLineAsync("Could not open a browser — open the address above yourself.");
         }

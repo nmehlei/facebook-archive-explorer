@@ -135,7 +135,8 @@ public sealed class CapsuleStoreTests : IDisposable
         }
         File.WriteAllText(In("originals/0001-a/zip/0/a.zip"), "evil");
         File.Delete(In("originals/0001-a/zip/0/b.zip"));
-        File.Delete(In("checksums.sha256")); // forces a rewrite
+        // an out-of-date list is rewritten on the next open
+        File.WriteAllText(In("checksums.sha256"), File.ReadAllText(In("checksums.sha256")).Replace("# generation 1", "# generation 0"));
 
         Reopen();
         var result = Checksums.Check(Root);

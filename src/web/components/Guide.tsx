@@ -118,7 +118,7 @@ export function Guide({ t, capsule, busy, onTick, onChooseFiles, onExport }: Pro
             </summary>
             <div className="content">
               {body[step.id]}
-              {!step.automatic && (
+              {!step.automatic && (step.id !== "check-report" || capsule.imports > 0) && (
                 <label className="tick">
                   <input
                     type="checkbox"

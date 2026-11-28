@@ -2,7 +2,8 @@ using System.Text.Json;
 
 namespace FacebookArchive.Capsule;
 
-public sealed record GuideFile(IReadOnlyList<string> Done, DateTimeOffset? CopiedUtc, string? CopiedTo);
+/// <param name="CheckedImports">How many downloads there were when the report was last checked.</param>
+public sealed record GuideFile(IReadOnlyList<string> Done, DateTimeOffset? CopiedUtc, string? CopiedTo, int? CheckedImports = null);
 
 /// <param name="Automatic">Proven by the capsule itself, so there is nothing to tick.</param>
 public sealed record GuideStep(string Id, bool Done, bool Automatic);
@@ -36,11 +37,17 @@ public static class GuideStore
 
     public static void SetDone(CapsuleStore store, string step, bool done)
     {
-        if (!Steps.Contains(step) || step == "second-copy")
+        var imports = store.Manifest.Imports.Count;
+        if (!Steps.Contains(step) || step is "add-files" or "second-copy" || (step == "check-report" && imports == 0))
         {
             throw new CapsuleException("this step cannot be ticked");
         }
         var guide = Read(store.Root);
+        if (step == "check-report")
+        {
+            Write(store, guide with { CheckedImports = done ? imports : null });
+            return;
+        }
         var ticked = guide.Done.Where(s => s != step).ToList();
         if (done)
         {
@@ -65,10 +72,12 @@ public static class GuideStore
                 "request-regular" => Any("regular", "mixed"),
                 "request-e2ee" => Any("e2ee", "mixed"),
                 "save-files" or "add-files" => imported,
+                // a new download means the report is new and wants another look
+                "check-report" => imported && guide.CheckedImports == manifest.Imports.Count,
                 "second-copy" => copied,
                 _ => false,
             };
-            var automatic = proven || id == "second-copy";
+            var automatic = id is "add-files" or "second-copy" || (proven && id != "check-report");
             return new GuideStep(id, proven || (!automatic && guide.Done.Contains(id)), automatic);
         })];
     }
