@@ -1,13 +1,22 @@
 using System.Reflection;
 using FacebookArchive.Capsule;
 using FacebookArchive.Cli;
+using FacebookArchive.Web;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace FacebookArchive;
 
 public static class Program
 {
     public const string Usage = """
-        Usage: facebook-archive-explorer <command> [options]
+        Usage: facebook-archive-explorer [capsule folder] [--port <n>] [--no-browser]
+               facebook-archive-explorer <command> [options]
+
+        Without a command it opens a page in your browser that leads you from downloading your data at Meta to a
+        capsule with a second copy.
 
         Keeps your Facebook chats in a capsule folder that needs neither Facebook nor the internet.
 
@@ -55,8 +64,68 @@ public static class Program
             await error.WriteLineAsync($"error: {e.GetType().Name} (run 'check' to verify the capsule)");
             return 1;
         }
+        if (ParseUi(args) is { } ui)
+        {
+            return await ServeAsync(ui.Capsule, ui.Port, ui.NoBrowser, output, error);
+        }
         await error.WriteLineAsync(Usage);
         return 2;
+    }
+
+    /// <summary>A capsule argument must look like a folder, so a mistyped command stays a usage error.</summary>
+    internal static (string? Capsule, int Port, bool NoBrowser)? ParseUi(string[] args)
+    {
+        string? capsule = null;
+        var port = 0;
+        var noBrowser = false;
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--no-browser")
+            {
+                noBrowser = true;
+            }
+            else if (args[i] == "--port")
+            {
+                if (++i >= args.Length || !int.TryParse(args[i], out port) || port is < 0 or > 65535)
+                {
+                    return null;
+                }
+            }
+            else if (!args[i].StartsWith('-') && capsule is null && (Directory.Exists(args[i]) || args[i].AsSpan().IndexOfAny('/', '\\') >= 0))
+            {
+                capsule = args[i];
+            }
+            else
+            {
+                return null;
+            }
+        }
+        return (capsule, port, noBrowser);
+    }
+
+    private static async Task<int> ServeAsync(string? capsule, int port, bool noBrowser, TextWriter output, TextWriter error)
+    {
+        var token = ExplorerHost.NewToken();
+        var app = ExplorerHost.Create(AppPaths.ForUser(), token, port, capsule);
+        try
+        {
+            await app.StartAsync();
+        }
+        catch (IOException)
+        {
+            await error.WriteLineAsync($"error: port {port} is already in use");
+            return 1;
+        }
+        var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        var url = $"{address.TrimEnd('/')}/?token={token}";
+        await output.WriteLineAsync($"facebook-archive-explorer {Version()}");
+        await output.WriteLineAsync($"open: {url}   (Ctrl+C to stop)");
+        if (!noBrowser && !BrowserLauncher.TryOpen(url))
+        {
+            await output.WriteLineAsync("Could not open a browser — open the address above yourself.");
+        }
+        await app.WaitForShutdownAsync();
+        return 0;
     }
 
     private static string Version() =>

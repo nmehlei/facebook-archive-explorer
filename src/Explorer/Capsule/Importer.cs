@@ -28,7 +28,7 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
             .ToList();
         if (inputs.Count == 0)
         {
-            return new(true, ReadReport());
+            return new(true, ReadReport(store.Root));
         }
 
         var needed = 2 * inputs.Sum(i => i.Files.Sum(f => f.Bytes)) + SpareBytes;
@@ -92,9 +92,9 @@ public sealed class Importer(CapsuleStore store, Func<string, long>? freeBytes =
         }
     }
 
-    public ImportReport ReadReport()
+    public static ImportReport ReadReport(string root)
     {
-        var file = In("data/report.json");
+        var file = Path.Combine(root, "data", "report.json");
         return File.Exists(file)
             ? System.Text.Json.JsonSerializer.Deserialize<ImportReport>(File.ReadAllText(file), CapsuleStore.Json)!
             : new(0, 0, new Dictionary<int, int>(), null, null, 0, 0, 0, 0, 0, 0,
