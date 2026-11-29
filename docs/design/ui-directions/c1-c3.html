@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>C in Facebook colours</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #5d6470; font: 15px/1.45 system-ui, sans-serif; color: #fff; padding: 28px 24px 80px; }
+.intro, .pick-head { max-width: 1280px; margin: 0 auto; }
+.intro h1 { font-size: 24px; }
+.intro p { margin-top: 4px; color: #e6e8ec; }
+.pick { margin-top: 36px; cursor: pointer; }
+.pick-head { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 10px; }
+.pick-head h2 { font-size: 19px; }
+.pick-head p { max-width: 820px; color: #e6e8ec; }
+.pick-head span { flex: none; border: 1px solid #fff; border-radius: 6px; padding: 6px 12px; font-weight: 600; }
+.pick.selected .pick-head span { background: #fff; color: #1c1e21; }
+.fit { max-width: 1280px; margin: 0 auto; overflow: hidden; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.app { width: 1280px; height: 760px; transform-origin: 0 0; display: flex; overflow: hidden; background: #fff; color: var(--ink); font: 14px/1.45 "Avenir Next", "Segoe UI", sans-serif; }
+.cut { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.grow { flex: 1; min-width: 0; }
+svg.av { display: block; flex: none; }
+
+.c1 { --ink: #1c1e21; --muted: #65676b; --side: #3b5998; --side-ink: #fff; --side-soft: rgba(255,255,255,.14); --side-muted: #dbe2f1; --year: #fff; --year-note: #c3cee8; --on: #fff; --on-ink: #1c1e21; --name: #3b5998; --mine: #edf0f7; --field: #f0f2f7; --bar: #a7b6d8; --bar-on: #fff; --pill: #3b5998; }
+.c2 { --ink: #050505; --muted: #65676b; --side: #f0f2f5; --side-ink: #050505; --side-soft: #fff; --side-muted: #65676b; --year: #0866ff; --year-note: #8a8d91; --on: #dcebff; --on-ink: #050505; --name: #050505; --mine: #e7f1ff; --field: #f0f2f5; --bar: #9cc3ff; --bar-on: #fff; --pill: #0866ff; }
+
+.side { width: 320px; background: var(--side); color: var(--side-ink); padding: 16px 10px; overflow: hidden; }
+.brand { font-weight: 700; font-size: 17px; padding: 0 8px 12px; display: flex; justify-content: space-between; }
+.side .field { background: var(--side-soft); border-radius: 8px; padding: 8px 12px; color: var(--side-muted); margin: 0 2px 6px; }
+.year { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 8px 4px; font-size: 20px; font-weight: 700; color: var(--year); }
+.year small { font-size: 12px; font-weight: 400; color: var(--year-note); }
+.row { display: flex; gap: 11px; padding: 6px 8px; border-radius: 8px; align-items: center; }
+.row b { font-weight: 600; display: block; }
+.row .p { font-size: 12.5px; color: var(--side-muted); }
+.row.on { background: var(--on); color: var(--on-ink); }
+.row.on .p { color: #65676b; }
+.row .stack .front { filter: drop-shadow(0 0 1.5px var(--side)) drop-shadow(0 0 1px var(--side)); }
+.row.on .stack .front, .head .stack .front { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff); }
+.c2 .row.on .stack .front { filter: drop-shadow(0 0 1.5px var(--on)) drop-shadow(0 0 1px var(--on)); }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.head { padding: 18px 36px 12px; display: flex; gap: 14px; align-items: center; }
+.head h3 { font-size: 22px; line-height: 1.15; }
+.dim { color: var(--muted); font-size: 13px; }
+.head .find { margin-left: auto; background: var(--field); border-radius: 8px; padding: 7px 12px; color: var(--muted); width: 220px; }
+.thread { padding: 0 36px; overflow: hidden; max-width: 760px; }
+.day { font-size: 17px; font-weight: 700; margin: 16px 0 2px; }
+.turn { display: grid; grid-template-columns: 40px 1fr; column-gap: 16px; margin-top: 12px; }
+.who { font-weight: 700; color: var(--name); }
+.who span { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 8px; }
+.turn p { padding: 1px 0; }
+.turn.me .body { background: var(--mine); border-radius: 10px; padding: 7px 10px; margin: -7px 0 -7px -6px; }
+.timeline { width: 200px; margin-left: auto; padding: 22px 20px 22px 0; display: flex; flex-direction: column; gap: 2px; }
+.yr { font-weight: 700; margin-top: 8px; color: var(--name); }
+.mo { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); padding: 1px 6px; border-radius: 6px; }
+.mo em { width: 24px; font-style: normal; }
+.mo i { height: 9px; background: var(--bar); border-radius: 3px; }
+.mo.on { background: var(--pill); color: #fff; }
+.mo.on i { background: var(--bar-on); }
+.att { display: flex; gap: 10px; align-items: center; background: #f0f2f5; border-radius: 10px; padding: 8px 12px; margin: 3px 0; width: fit-content; }
+.att small { display: block; opacity: .7; }
+.pic { display: block; width: 210px; height: 126px; border-radius: 10px; margin: 4px 0; }
+
+.c3 { --ink: #1c1c1c; --muted: #808080; --side: #f7f7f7; --side-ink: #1c1c1c; --side-soft: #fff; --side-muted: #808080; --year: #1c1c1c; --year-note: #808080; --on: #d8dfea; --on-ink: #1c1c1c; --name: #3b5998; --mine: transparent; --field: #fff; --bar: #8b9dc3; --bar-on: #fff; --pill: #3b5998; font: 12.5px/1.4 "Lucida Grande", Tahoma, Verdana, sans-serif; }
+.c3 .side { border-right: 1px solid #ccc; padding: 0 0 10px; }
+.c3 .brand { background: #3b5998; color: #fff; height: 44px; align-items: center; padding: 0 14px; font-size: 16px; }
+.c3 .side .field { border: 1px solid #bdc7d8; border-radius: 0; margin: 10px 10px 6px; }
+.c3 .year { background: #e9ebee; border-top: 1px solid #d3d6db; border-bottom: 1px solid #d3d6db; font-size: 12px; padding: 4px 12px; margin-top: 8px; color: #3b5998; }
+.c3 .row { border-radius: 0; padding: 6px 12px; border-bottom: 1px solid #eee; }
+.c3 .row .p { font-size: 11.5px; }
+.c3 .row.on .p { color: #808080; }
+.c3 .head { border-bottom: 1px solid #ccc; padding: 11px 24px; }
+.c3 .head h3 { font-size: 15px; }
+.c3 .head .find { border: 1px solid #bdc7d8; border-radius: 0; }
+.c3 .thread { padding: 0 24px; }
+.c3 .day { font-size: 11px; color: #808080; text-align: center; margin: 10px 0 0; padding-bottom: 4px; border-bottom: 1px solid #e9e9e9; }
+.c3 .turn { grid-template-columns: 32px 1fr; column-gap: 10px; margin: 0; padding: 8px 0; border-bottom: 1px solid #e9e9e9; }
+.c3 .turn.me .body { padding: 0; margin: 0; }
+.c3 .who span { float: right; margin: 0; }
+.c3 .timeline { border-left: 1px solid #e5e5e5; padding: 14px; margin-left: 0; }
+.c3 .yr { background: #f2f2f2; border-top: 1px solid #e2e2e2; padding: 3px 6px; font-size: 12px; }
+.c3 .mo { border-radius: 0; color: #3b5998; }
+.c3 .mo i { border-radius: 0; }
+.c3 .mo.on { color: #fff; }
+.c3 .att, .c3 .pic { border-radius: 0; }
+.c3 .att { background: #f6f7f9; border: 1px solid #dde1ea; }
+.c3 .pic { width: 180px; height: 108px; }
+.c3 .row .stack .front, .c3 .row.on .stack .front, .c3 .head .stack .front { filter: none; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>C1 and C3 as two designs</h1>
+  <p>Same layout as before; C1 is the modern look, C3 the retro one. Invented chats.</p>
+</div>
+
+<section class="pick" data-choice="c1-classic-blue">
+  <div class="pick-head"><div><h2>C1. Classic blue</h2><p>The old Facebook blue (#3b5998) as the sidebar, names in that blue as in the old site, grey-blue tints. Reads as Facebook from your archive's years.</p></div><span>Pick C1</span></div>
+  <div class="fit"><div class="app c1" id="C1"></div></div>
+</section>
+<section class="pick" data-choice="c3-retro">
+  <div class="pick-head"><div><h2>C3. Retro</h2><p>C's layout with A's look: Lucida Grande / Tahoma at small sizes, blue bar on the sidebar, square tile avatars, flat messages with thin separators, sharp corners.</p></div><span>Pick C3</span></div>
+  <div class="fit"><div class="app c3" id="C3"></div></div>
+</section>
+
+<script>
+function rng(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); let a = h >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// rings in Facebook's family: its blues plus the neighbouring slate, teal and violet
+const families = {
+  C1: [[221, 44], [221, 20], [205, 48], [245, 34], [188, 38], [225, 62]],
+  C2: [[216, 96], [199, 85], [236, 78], [183, 62], [258, 70], [214, 40]]
+};
+function rings(set, seed, n) {
+  if (set === 'C3') return tiles(seed, n);
+  const r = rng(seed), [h, s] = families[set][Math.floor(r() * 6)], dx = (r() - .5) * 8, dy = (r() - .5) * 8, flip = r() > .5;
+  const light = flip ? [38, 62, 86] : [72, 55, 36];
+  let out = `<rect width="40" height="40" rx="11" fill="hsl(${h} ${s}% ${flip ? 74 : 87}%)"/>`;
+  [17, 11, 5.5].forEach((rad, i) => out += `<circle cx="${20 + dx * i / 2}" cy="${20 + dy * i / 2}" r="${rad}" fill="hsl(${h} ${s}% ${light[i]}%)"/>`);
+  return `<svg class="av" width="${n}" height="${n}" viewBox="0 0 40 40">${out}</svg>`;
+}
+const pair = (set, seed, n) => set === 'C3' ? mosaic(seed, n) : `<div class="stack" style="position:relative;width:${n}px;height:${n}px;flex:none"><div style="position:absolute;top:0;right:0">${rings(set, seed + "1", n * .68)}</div><div class="front" style="position:absolute;bottom:0;left:0">${rings(set, seed + "2", n * .68)}</div></div>`;
+
+
+function tiles(seed, n) {
+  const r = rng(seed), base = ["#dfe3ee", "#e6e2dc", "#dde8e6", "#e8e0ea"][Math.floor(r()*4)], ink = ["#6d84b4", "#8b9dc3", "#5b7a8c", "#8a7a9e", "#9a8a72"][Math.floor(r()*5)];
+  let o = `<rect width="4" height="4" fill="${base}"/>`;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) if (r() > .5) o += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${ink}"/><rect x="${3 - x}" y="${y}" width="1.02" height="1.02" fill="${ink}"/>`;
+  return `<svg class="av" width="${n}" height="${n}" viewBox="0 0 4 4">${o}</svg>`;
+}
+const mosaic = (seed, n) => `<svg class="av" width="${n}" height="${n}" viewBox="0 0 ${n} ${n}">${[0,1,2,3].map(i => `<svg x="${(i%2)*(n/2+.5)}" y="${(i>>1)*(n/2+.5)}">${tiles(seed + i, n/2 - .5)}</svg>`).join("")}</svg>`;
+const chats = [
+  ["Skiurlaub", "Danke dir ❤️", "2018", 4], ["Paul Mustermann", "Ja klar, ab 8 🙂", "2018"], ["Sofia Erfunden", "Bin 10 min später", "2018"], ["Lea Probe", "Danke dir ❤️", "2018"],
+  ["Ben Fiktiv", "Kommst du mit ins Kino?", "2016"], ["Clara Demo", "Bin dabei!", "2016"], ["Tom Platzhalter", "ok", "2016"],
+  ["WG Küche", "Mach ich morgen", "2015", 4], ["Mara Muster", "Alles Gute zum Geburtstag!! 🎉", "2014"], ["Jonas Testmann", "📎 Anhang", "2014"]];
+const photo = `<svg class="pic" viewBox="0 0 210 126" preserveAspectRatio="xMidYMid slice"><rect width="210" height="126" fill="#b7d3ee"/><circle cx="160" cy="34" r="15" fill="#fbe3a2"/><path d="M0 100 L60 46 L112 100 Z" fill="#6f8fb0"/><path d="M62 108 L138 56 L210 108 Z" fill="#547493"/><rect y="98" width="210" height="28" fill="#eef3f8"/></svg>`;
+const attach = `<div class="att"><span>📎</span><span>Anhang<small>Nicht im Download enthalten</small></span></div>`;
+const msgs = [
+  ["day", "Sonntag, 11. Januar 2015"], ["Lea Probe", "18:16", ["Liegt bei mir, bring ich mit"]], ["me", "18:17", ["Hey, bist du heute Abend da?"]],
+  ["day", "Montag, 12. Januar 2015"], ["Lea Probe", "19:17", ["ok", photo]], ["me", "19:22", ["Ja klar, ab 8 🙂"]], ["Jonas Testmann", "20:29", ["Wie war die Klausur?", "Hast du die Mitschrift von Montag?"]],
+  ["day", "Dienstag, 13. Januar 2015"], ["Jonas Testmann", "09:02", [attach]]];
+
+for (const set of ["C1", "C3"]) {
+  const byYear = {}; chats.forEach(c => (byYear[c[2]] ||= []).push(c));
+  document.getElementById(set).innerHTML = `
+<div class="side"><div class="brand"><span>Archive Explorer</span><span>⚙︎</span></div><div class="field">Suchen in allen Chats</div>${Object.keys(byYear).sort().reverse().map(y => `<div class="year">${y}</div>${byYear[y].map(([t,p,,g]) => `<div class="row${t==="WG Küche"?" on":""}">${g?pair(set,t,36):rings(set,t,36)}<div class="grow"><b class="cut">${t}</b><div class="p cut">${g?g+" Personen, ":""}${p}</div></div></div>`).join("")}`).join("")}</div>
+<div class="main"><div class="head">${pair(set,"WG Küche",48)}<div><h3>WG Küche</h3><div class="dim">Mit Lea, Jonas und Tom, von 2014 bis 2015</div></div><div class="find">In diesem Chat suchen</div></div><div class="thread">${msgs.map(m => { if (m[0]==="day") return `<div class="day">${m[1]}</div>`; const me = m[0]==="me", n = me?"Kim Beispiel":m[0]; return `<div class="turn${me?" me":""}">${rings(set,n,set==="C3"?32:40)}<div class="body"><div class="who">${me?"Du":n}<span>${m[1]}</span></div>${m[2].map(x => x.startsWith("<")?x:`<p>${x}</p>`).join("")}</div></div>`; }).join("")}</div></div>
+<div class="timeline"><div class="yr">2015</div><div class="mo on"><em>Jan</em><i style="width:74px"></i></div><div class="yr">2014</div>${[["Dez",52],["Nov",30],["Okt",66],["Sep",44],["Aug",12],["Jul",20],["Jun",58],["Mai",80],["Apr",36],["Mär",48],["Feb",16]].map(([m,w]) => `<div class="mo"><em>${m}</em><i style="width:${w}px"></i></div>`).join("")}<div class="dim" style="margin-top:14px">Fotos und Videos (3)</div></div>`;
+}
+document.querySelectorAll(".pick").forEach(s => s.addEventListener("click", () => { document.querySelectorAll(".pick").forEach(o => o.classList.remove("selected")); s.classList.add("selected"); }));
+function fit() { document.querySelectorAll(".fit").forEach(f => { const k = Math.min(1, f.clientWidth / 1280); f.firstElementChild.style.transform = `scale(${k})`; f.style.height = 760 * k + "px"; }); }
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>
