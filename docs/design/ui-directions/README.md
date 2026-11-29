@@ -10,7 +10,9 @@ chats or narrow windows.
 
 All three drop the large header, use calmer avatars and mark groups without accent stripes.
 
-**Status:** C is being developed further, with Facebook colours. A and B are not rejected for good.
+**Status:** shipped: C as the layout, in two looks, Modern (C1, blue sidebar) and Retro (C3, with A's colours and
+type), switchable in the settings ([design](../superpowers/specs/2026-11-29-ui-redesign-design.md)). B stays a road
+not taken; [c1-c3.html](c1-c3.html) is the final mockup.
 
 ## A. Back then
 

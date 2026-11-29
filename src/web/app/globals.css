@@ -222,6 +222,7 @@ main.shell { max-width: none; margin: 0; padding: 0; height: 100vh; display: gri
 .turn .body { min-width: 0; overflow-wrap: anywhere; }
 /* your own turns: a soft bubble that reaches into the gap, so the text starts where everybody else's does */
 .turn.mine .body { background: var(--mine); border-radius: var(--radius); padding: var(--s1) var(--s2); margin-left: calc(-1 * var(--s2)); }
+[data-design="retro"] .turn.mine .body { padding: 0; margin-left: 0; }
 .head { display: flex; align-items: baseline; gap: var(--s2); }
 [data-design="retro"] .head { justify-content: space-between; }
 .sender { font-weight: 700; color: var(--name); }

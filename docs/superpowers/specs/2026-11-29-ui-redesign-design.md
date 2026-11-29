@@ -1,6 +1,6 @@
 # UI redesign: two designs, one layout
 
-Status: draft, waiting for approval. Date: 2026-11-29.
+Status: approved 2026-11-29, built.
 
 ## Intent
 

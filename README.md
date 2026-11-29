@@ -42,17 +42,26 @@ link it prints in the terminal (it carries a one-time key).
 
 ## Reading your chats
 
-Once the capsule holds chats, the page opens on them: a chat list with a filter, the chat with day dividers,
-photos, videos and files from the capsule, reactions, calls and unsent messages; a search across all chats
-(from me or others, date range, only with photos or files), a search and a jump-to-date inside a chat, a month
-timeline and a gallery. Links and online files that were shared are shown as saved text and never loaded. If
-the download does not say who you are, the page asks once. Videos and sounds load only when you press them.
+Once the capsule holds chats, the page opens on them. Chats are listed under the year of their last message, with a
+filter and Private / Groups tabs. A chat reads like a transcript with day headings, photos, videos and files from
+the capsule, reactions, calls and unsent messages, and a month-by-month rail on the right that jumps to a month.
+There is a search across all chats (from me or others, date range, only with photos or files), a search inside a
+chat and a gallery. Links and online files that were shared are shown as saved text and never loaded. If the
+download does not say who you are, the page asks once. Videos and sounds load only when you press them.
 
-Private chats and groups look different: a group has two overlapping pictures, a badge and the number of people.
-The pictures are abstract and generated from the name, so a person always looks the same.
+Private chats and groups look different: a group has two overlapping pictures (a mosaic in the retro look) and
+the number of people. The pictures are abstract and generated from the name, so a person always looks the same.
 
-The gear button holds the settings: light, dark or automatic; German or English; and the date layout. Profile
-pictures: a download holds only your own, which is shown at the top; everyone else gets a generated one.
+## Two looks
+
+| Modern | Retro |
+| --- | --- |
+| ![Modern look](docs/screenshots/modern-light.png) | ![Retro look](docs/screenshots/retro-light.png) |
+
+The gear button holds the settings: the look (Modern or Retro, with a small preview of each), light, dark or
+automatic, German or English, and the date layout. Both looks work in light and dark and on narrow windows. The
+screenshots show invented people. Profile pictures: a download holds only your own, which is shown at the top;
+everyone else gets a generated one. The retro look is drawn from memory and uses no Facebook marks.
 
 How the capsule is built is described in the `FORMAT.md` inside every capsule.
 
