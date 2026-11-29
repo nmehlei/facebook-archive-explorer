@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar";
 import { ChatList } from "./ChatList";
 import { ChatView } from "./ChatView";
 import { MessageList } from "./MessageList";
+import { DesignContext } from "@/lib/design";
 import { messages as texts, translator } from "@/lib/i18n";
 import type { Attachment, ChatSummary, Message } from "@/lib/types";
 
@@ -128,6 +129,23 @@ describe("chat list by year", () => {
     const { container } = show([dated(1, "x".repeat(300), 2016)]);
 
     expect(container.querySelector(".chat-title")?.textContent).toHaveLength(300); // cut by the stylesheet, not by the text
+  });
+});
+
+describe("avatars in the two designs", () => {
+  const inDesign = (design: "modern" | "retro", group: boolean) =>
+    render(<DesignContext.Provider value={design}><Avatar seed="Crew" group={group} /></DesignContext.Provider>).container;
+
+  it("draw rings for a person in the modern design and tiles in the retro one", () => {
+    expect(inDesign("modern", false).querySelector("svg.art[data-style='rings']")).not.toBeNull();
+    cleanup();
+    expect(inDesign("retro", false).querySelector("svg.art[data-style='tiles']")).not.toBeNull();
+  });
+
+  it("draw two overlapping pictures for a group in the modern design and a mosaic of four in the retro one", () => {
+    expect(inDesign("modern", true).querySelectorAll(".avatar-pair svg.art")).toHaveLength(2);
+    cleanup();
+    expect(inDesign("retro", true).querySelectorAll(".avatar-mosaic svg.art")).toHaveLength(4);
   });
 });
 

@@ -1,20 +1,6 @@
 // Abstract pictures generated from a seed. The same seed gives the same picture, in every version: changing
 // anything here changes everybody's picture.
 
-export interface Shape {
-  kind: "circle" | "ring" | "triangle" | "bar" | "half";
-  x: number;
-  y: number;
-  size: number;
-  turn: number;
-  colour: string;
-}
-
-export interface Design {
-  background: string;
-  shapes: Shape[];
-}
-
 /** FNV-1a over the UTF-16 units. */
 function hash(seed: string): number {
   let h = 0x811c9dc5;
@@ -39,23 +25,57 @@ export function hueOf(seed: string): number {
   return hash(seed) % 360;
 }
 
-const KINDS: Shape["kind"][] = ["circle", "ring", "triangle", "bar", "half"];
+export type RingVariant = "solid" | "open" | "split" | "offset";
 
-export function designOf(seed: string): Design {
+export interface RingDesign {
+  /** 180 to 265: teal, slate and blue to violet, the family of the two designs' blues. */
+  hue: number;
+  saturation: number;
+  /** A dark ground with light rings, or the other way round. */
+  dark: boolean;
+  variant: RingVariant;
+  /** Only the offset variant moves its rings off the centre. */
+  dx: number;
+  dy: number;
+}
+
+const VARIANTS: RingVariant[] = ["solid", "open", "split", "offset"];
+
+/** The modern design's picture: three rings in one blue-ish colour. */
+export function ringsOf(seed: string): RingDesign {
   const next = sequence(hash(seed));
   const between = (low: number, high: number) => Math.round(low + next() * (high - low));
-  const hue = between(0, 359);
-  const hsl = (turn: number, lightness: number) => `hsl(${(hue + turn) % 360} 70% ${lightness}%)`;
-  const colours = [hsl(between(25, 70), between(60, 78)), hsl(between(150, 210), between(55, 72)), hsl(between(280, 330), between(78, 90))];
-  return {
-    background: hsl(0, between(36, 52)),
-    shapes: colours.map((colour) => ({
-      kind: KINDS[between(0, KINDS.length - 1)]!,
-      x: between(14, 50),
-      y: between(14, 50),
-      size: between(20, 38),
-      turn: between(0, 359),
-      colour,
-    })),
-  };
+  const variant = VARIANTS[between(0, VARIANTS.length - 1)]!;
+  const hue = between(180, 265);
+  const saturation = [22, 45, 70][between(0, 2)]!;
+  const dark = next() > 0.5;
+  const dx = between(-4, 4);
+  const dy = between(-4, 4);
+  return { hue, saturation, dark, variant, dx: variant === "offset" ? dx : 0, dy: variant === "offset" ? dy : 0 };
+}
+
+export interface TileDesign {
+  ground: string;
+  ink: string;
+  /** Filled cells [x, y] of a 4 by 4 grid, mirrored left to right. */
+  cells: [number, number][];
+}
+
+const GROUNDS = ["#dfe3ee", "#e6e2dc", "#dde8e6", "#e8e0ea"];
+const INKS = ["#6d84b4", "#8b9dc3", "#5b7a8c", "#8a7a9e", "#9a8a72"];
+
+/** The retro design's picture: a small mirrored pattern of tiles in the muted colours of old Facebook. */
+export function tilesOf(seed: string): TileDesign {
+  const next = sequence(hash(seed));
+  const ground = GROUNDS[Math.floor(next() * GROUNDS.length)]!;
+  const ink = INKS[Math.floor(next() * INKS.length)]!;
+  const cells: [number, number][] = [];
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 2; x++) {
+      if (next() > 0.5) {
+        cells.push([x, y], [3 - x, y]);
+      }
+    }
+  }
+  return { ground, ink, cells: cells.length > 0 ? cells : [[1, 1], [2, 1]] };
 }

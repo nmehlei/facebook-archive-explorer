@@ -1,31 +1,38 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { designOf, type Shape } from "@/lib/avatar";
+import { ringsOf, tilesOf } from "@/lib/avatar";
+import { useDesign } from "@/lib/design";
 
-function Drawn({ shape: { kind, x, y, size, turn, colour } }: { shape: Shape }) {
-  const r = size / 2;
-  const at = `rotate(${turn} ${x} ${y})`;
-  switch (kind) {
-    case "circle":
-      return <circle cx={x} cy={y} r={r} fill={colour} />;
-    case "ring":
-      return <circle cx={x} cy={y} r={r} fill="none" stroke={colour} strokeWidth={size / 4} />;
-    case "triangle":
-      return <path d={`M${x} ${y - r}L${x + r} ${y + r}H${x - r}Z`} fill={colour} transform={at} />;
-    case "bar":
-      return <rect x={x - 40} y={y - size / 6} width="80" height={size / 3} fill={colour} transform={at} />;
-    case "half":
-      return <path d={`M${x - r} ${y}a${r} ${r} 0 0 0 ${size} 0Z`} fill={colour} transform={at} />;
-  }
+const RING_RADII = [17, 11, 5.5];
+
+function Rings({ seed }: { seed: string }) {
+  const { hue, saturation, dark, variant, dx, dy } = ringsOf(seed);
+  const colour = (i: number) => `hsl(${hue} ${saturation}% ${(dark ? [62, 78, 90] : [58, 42, 28])[i]}%)`;
+  return (
+    <svg className="art" data-style="rings" viewBox="0 0 40 40">
+      <rect width="40" height="40" fill={`hsl(${hue} ${saturation}% ${dark ? 26 : 86}%)`} />
+      {RING_RADII.map((r, i) => {
+        const cx = 20 + (dx * i) / 2;
+        const cy = 20 + (dy * i) / 2;
+        if (variant === "open" && i === 0) {
+          return <circle key={i} cx={cx} cy={cy} r={r - 1.5} fill="none" stroke={colour(i)} strokeWidth="3" />;
+        }
+        if (variant === "split" && i === 1) {
+          return <path key={i} d={`M${cx} ${cy - r}A${r} ${r} 0 0 0 ${cx} ${cy + r}Z`} fill={colour(i)} />;
+        }
+        return <circle key={i} cx={cx} cy={cy} r={r} fill={colour(i)} />;
+      })}
+    </svg>
+  );
 }
 
-function Art({ seed }: { seed: string }) {
-  const design = designOf(seed);
+function Tiles({ seed }: { seed: string }) {
+  const { ground, ink, cells } = tilesOf(seed);
   return (
-    <svg className="art" viewBox="0 0 64 64">
-      <rect width="64" height="64" fill={design.background} />
-      {design.shapes.map((shape, i) => <Drawn key={i} shape={shape} />)}
+    <svg className="art" data-style="tiles" viewBox="0 0 4 4" shapeRendering="crispEdges">
+      <rect width="4" height="4" fill={ground} />
+      {cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={ink} />)}
     </svg>
   );
 }
@@ -40,8 +47,10 @@ interface Props {
   load?: (url: string) => Promise<string>;
 }
 
-/** A picture: round for a person, two overlapping ones for a group. */
+/** A picture: rings (modern) or tiles (retro) for a person; for a group two overlapping ones, or a mosaic of four. */
 export function Avatar({ seed, group = false, size = 48, src, load }: Props) {
+  const retro = useDesign() === "retro";
+  const Art = retro ? Tiles : Rings;
   const [picture, setPicture] = useState<{ src: string; blob: string } | null>(null);
   useEffect(() => {
     if (!src || !load) {
@@ -53,6 +62,13 @@ export function Avatar({ seed, group = false, size = 48, src, load }: Props) {
       live = false;
     };
   }, [src, load]);
+  if (group && retro) {
+    return (
+      <span className="avatar-mosaic" style={{ width: size, height: size }} aria-hidden="true">
+        {[1, 2, 3, 4].map((i) => <Tiles key={i} seed={`${seed}/${i}`} />)}
+      </span>
+    );
+  }
   if (group) {
     return (
       <span className="avatar-pair" style={{ width: size, height: size }} aria-hidden="true">

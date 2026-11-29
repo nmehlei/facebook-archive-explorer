@@ -43,6 +43,7 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-size: 15px;
   --avatar: 40px;
+  --avatar-radius: 28%;
   --gap: var(--s4);
 }
 [data-design="retro"] {
@@ -74,6 +75,7 @@
   --font: "Lucida Grande", Tahoma, Verdana, system-ui, sans-serif;
   --font-size: 13px;
   --avatar: 32px;
+  --avatar-radius: 0;
   --gap: var(--s3);
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -188,9 +190,11 @@ main.shell { max-width: none; margin: 0; padding: 0; height: 100vh; display: gri
 .chat-preview { grid-column: 1 / -1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--side-muted); }
 .chat.current .chat-date, .chat.current .chat-preview { color: var(--side-select-muted); }
 .chat-people { font-weight: 600; margin-right: var(--s2); }
-.avatar { flex: none; display: inline-block; border-radius: 50%; overflow: hidden; line-height: 0; user-select: none; }
+.avatar { flex: none; display: inline-block; border-radius: var(--avatar-radius); overflow: hidden; line-height: 0; user-select: none; }
 .avatar .art { display: block; width: 100%; height: 100%; }
 /* a group: two pictures, the front one cut out from the one behind */
+.avatar-mosaic { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; overflow: hidden; line-height: 0; background: var(--panel); }
+.avatar-mosaic .art { display: block; width: 100%; height: 100%; }
 .avatar-pair { flex: none; position: relative; display: inline-block; }
 .avatar-pair .avatar { position: absolute; width: 70%; height: 70%; }
 .avatar-pair .avatar:first-child { top: 0; right: 0; }
