@@ -85,6 +85,26 @@ public sealed class ViewerApiTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Design_DefaultsToModern_IsKept_AndRefusesOtherValues()
+    {
+        var client = await Start(null);
+
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/preferences");
+        var old = await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "de", dates = "auto" }); // no design: a page from before
+        var kept = await client.GetFromJsonAsync<JsonElement>("/api/preferences");
+        var saved = await client.PutAsJsonAsync("/api/preferences", new { theme = "auto", language = (string?)null, dates = "auto", design = "retro" });
+        var refused = await client.PutAsJsonAsync("/api/preferences", new { theme = "auto", language = (string?)null, dates = "auto", design = "neon" });
+        var after = await (await Start(null)).GetFromJsonAsync<JsonElement>("/api/preferences");
+
+        Assert.Equal("modern", before.GetProperty("design").GetString());
+        Assert.Equal(HttpStatusCode.OK, old.StatusCode);
+        Assert.Equal("modern", kept.GetProperty("design").GetString());
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal("retro", after.GetProperty("design").GetString());
+    }
+
+    [Fact]
     public async Task Viewer_NeedsTheToken_ForApiAndMedia()
     {
         var client = await Start(Capsule(), token: false);

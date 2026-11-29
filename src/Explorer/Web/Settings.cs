@@ -14,11 +14,12 @@ public sealed record AppPaths(string SettingsDirectory, string DownloadsDirector
     }
 }
 
-/// <summary>How the page looks. A null language follows the browser; "auto" dates follow the browser too.</summary>
-public sealed record Preferences(string Theme = "auto", string? Language = null, string Dates = "auto")
+/// <summary>How the page looks. A null language follows the browser; "auto" dates follow the browser too; the design is "modern" or "retro".</summary>
+public sealed record Preferences(string Theme = "auto", string? Language = null, string Dates = "auto", string Design = "modern")
 {
     public bool Valid =>
-        Theme is "auto" or "light" or "dark" && Language is null or "en" or "de" && Dates is "auto" or "de-DE" or "en-GB" or "en-US";
+        Theme is "auto" or "light" or "dark" && Language is null or "en" or "de" && Dates is "auto" or "de-DE" or "en-GB" or "en-US"
+        && Design is "modern" or "retro";
 }
 
 /// <summary>Remembers which capsule was open and, per capsule, who "me" is. The page's display settings are kept here too.</summary>
