@@ -88,45 +88,8 @@ jobs:
           name: ${{ matrix.rid }}
           path: facebook-archive-explorer-*.*
 
-  kit:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: "10.0.x"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "22"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          path: packages
-          merge-multiple: true
-      - name: Unpack the builds
-        run: |
-          for archive in packages/facebook-archive-explorer-*; do
-            rid=$(basename "$archive" | grep -oE '(osx|linux|win)-(x64|arm64)')
-            mkdir -p "builds/$rid"
-            case "$archive" in
-              *.zip) unzip -q "$archive" -d "builds/$rid" ;;
-              *) tar -xzf "$archive" -C "builds/$rid" ;;
-            esac
-          done
-      - name: Build the capsule kit
-        run: ci/build-kit.sh "${GITHUB_REF_NAME#v}" builds kit
-      - name: Prove it builds without a network
-        run: sudo unshare --net -- sudo -u "$USER" env PATH="$PATH" ci/verify-kit.sh kit/*.zip linux-x64
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: capsule-kit
-          path: kit/*.zip
-          compression-level: 0
-
   release:
-    needs: [build, kit]
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write

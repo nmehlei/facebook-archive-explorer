@@ -26,7 +26,6 @@ internal static partial class Commands
         return (args[0], values, option) switch
         {
             ("import", [_, ..], "--capsule") => Import(values, optionValue!, output, freeBytes),
-            ("kit", [var kit], "--capsule") => AddKit(kit, optionValue!, output, freeBytes),
             ("check", [var capsule], null) => Check(capsule, output),
             ("export", [var capsule, var target], null) => Export(capsule, target, output, freeBytes),
             ("reread", [var capsule], null) => Reread(capsule, output),
@@ -74,13 +73,6 @@ internal static partial class Commands
         output.WriteLine($"capsule: {store.Root}");
         output.WriteLine(result.AlreadyPresent ? "these files are already in the capsule; nothing changed" : "imported");
         Print(result.Report, output);
-        return 0;
-    }
-
-    private static int AddKit(string kit, string capsule, TextWriter output, Func<string, long>? freeBytes)
-    {
-        using var store = CapsuleStore.Open(capsule);
-        output.WriteLine(Kit.Add(store, kit, freeBytes) ? "the kit is in the capsule" : "that kit is already in the capsule");
         return 0;
     }
 

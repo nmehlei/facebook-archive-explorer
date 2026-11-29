@@ -41,11 +41,10 @@ export interface Capsule {
   copiedUtc: string | null;
   copiedTo: string | null;
   generation: number;
-  kits: string[] | null;
 }
 
 export interface Job {
-  kind: "none" | "import" | "export" | "check" | "kit";
+  kind: "none" | "import" | "export" | "check";
   state: "idle" | "running" | "done" | "failed";
   error: string | null;
   alreadyPresent: boolean;

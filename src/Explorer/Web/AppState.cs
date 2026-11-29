@@ -15,8 +15,7 @@ public sealed record CapsuleView(
     IReadOnlyList<GuideStep> Steps,
     DateTimeOffset? CopiedUtc,
     string? CopiedTo,
-    int Generation = 0,
-    IReadOnlyList<string>? Kits = null);
+    int Generation = 0);
 
 /// <summary>
 /// The chosen capsule and the one operation that may be changing it. The capsule is opened (and locked) only for
@@ -70,7 +69,7 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
                 File.ReadAllText(System.IO.Path.Combine(root, "capsule.json")), CapsuleStore.Json)!;
             var report = Importer.ReadReport(root);
             var guide = GuideStore.Read(root);
-            return new(root, true, manifest.Imports.Count, report, GuideStore.Evaluate(manifest, report, guide), guide.CopiedUtc, guide.CopiedTo, manifest.Generation, Kit.In(root));
+            return new(root, true, manifest.Imports.Count, report, GuideStore.Evaluate(manifest, report, guide), guide.CopiedUtc, guide.CopiedTo, manifest.Generation);
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -109,12 +108,6 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
         }
         GuideStore.RecordCopy(store, System.IO.Path.GetFullPath(target), DateTimeOffset.UtcNow);
         return false;
-    });
-
-    public void StartKit(string kit) => Start("kit", root =>
-    {
-        using var store = CapsuleStore.Open(root);
-        return !Kit.Add(store, kit, freeBytes);
     });
 
     public void StartCheck() => Start("check", root =>

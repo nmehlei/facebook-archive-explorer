@@ -42,9 +42,5 @@ flowchart LR
   (HTML, SVG, …) is a download. Media calls need the token too, so the page fetches them and shows them from
   `blob:` addresses.
 
-**Capsule kit.** `ci/build-kit.sh` packs the committed source, all NuGet and npm packages for every platform, the
-builds and rebuild instructions; the release workflow proves with `ci/verify-kit.sh` that it builds without a
-network. The app only copies a kit the user downloaded into `app/`, after comparing it with `SHA256SUMS`.
-
-Still to come: showcase screenshots and the first release. See
+Still to come: the first release. See
 [the design](superpowers/specs/2026-11-26-facebook-archive-explorer-design.md).

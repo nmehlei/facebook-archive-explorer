@@ -74,7 +74,6 @@ export function client(token: string) {
     importFiles: (paths: string[]) => call("/api/import", "POST", { paths }),
     exportCopy: (target: string) => call("/api/export", "POST", { target }),
     check: () => call("/api/check", "POST"),
-    addKit: (path: string) => call("/api/kit", "POST", { path }),
     chats: (filter: string) => call<ChatSummary[]>(`/api/chats${filter ? `?q=${encodeURIComponent(filter)}` : ""}`),
     messages: (chat: number, where: { before?: number; after?: number; around?: number; aroundTs?: number }) => {
       const query = Object.entries(where).map(([k, v]) => `${k}=${v}`).join("&");

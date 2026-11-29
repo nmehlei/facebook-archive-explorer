@@ -119,7 +119,7 @@ public sealed class CapsuleStore : IDisposable
         var known = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (path, hash) in Checksums.Read(Root))
         {
-            if (path.StartsWith("app/", StringComparison.Ordinal) || path == "guide.json")
+            if (path == "guide.json")
             {
                 known[path] = hash;
             }
@@ -268,13 +268,6 @@ public sealed class CapsuleStore : IDisposable
             }
         }
         ClearPendingMarkers();
-        if (Directory.Exists(In("app")))
-        {
-            foreach (var part in Directory.GetFiles(In("app"), "*.part"))
-            {
-                File.Delete(part); // adding a kit was cut off
-            }
-        }
 
         // completes an interrupted creation; never invents data for a capsule that had some
         if (Manifest.Generation == 0 && !File.Exists(In("data/index.json")))

@@ -65,21 +65,19 @@ everyone else gets a generated one. The retro look is drawn from memory and uses
 
 How the capsule is built is described in the `FORMAT.md` inside every capsule.
 
-## Keeping it readable: the capsule kit
+## Reading your capsule in ten years
 
-Your capsule's chats are plain JSON, but you will want the program too. Each release has a **capsule kit**: ready-made
-builds for macOS, Windows and Linux, the source, a copy of every dependency and instructions to build it again
-without the internet. Download the file ending in `-capsule-kit.zip` and `SHA256SUMS` of the same release into one
-folder, then add the kit in the setup guide (or with the `kit` command). It is checked against the list, which finds a
-damaged download; to check who made it, verify the list's signature (`SHA256SUMS.sigstore.json`, with cosign). It is
-kept in the capsule's `app/` folder and is part of every verified copy. Not included: the .NET SDK and Node.js.
+The capsule does not depend on this program. Your chats are plain JSON files, described in the `FORMAT.md` inside
+the capsule, and your original Facebook downloads are kept as they came. This program is open source: every
+release has ready-made builds for macOS, Windows and Linux, and the source can be built again. For safety, keep
+one release build next to your capsule copy. Old builds may stop running on much newer systems, and then the
+source, the .NET SDK and Node.js are what is needed.
 
 ## Without the page
 
 | Command | What it does |
 | --- | --- |
 | `import <zip\|folder>… --capsule <dir>` | Add downloads to a capsule |
-| `kit <kit.zip> --capsule <dir>` | Keep the program itself in the capsule |
 | `check <capsule>` | Verify every file against its checksum |
 | `export <capsule> <target>` | Verified copy of the capsule |
 | `reread <capsule>` | Read the kept downloads again, e.g. with a newer version |
@@ -100,7 +98,6 @@ npm test --prefix src/web
 EXPLORER_BIN=<published binary> npm run e2e --prefix src/web   # in a throw-away home folder
 dotnet run --project src/DemoArchive -- ./demo-download     # invented downloads to try it with
 dotnet publish src/Explorer -c Release -r osx-arm64 -o artifacts/osx-arm64   # Intel Mac: osx-x64
-ci/build-kit.sh 0.0.0-dev artifacts artifacts/kit            # capsule kit from the committed state and builds
 ```
 
 ## License

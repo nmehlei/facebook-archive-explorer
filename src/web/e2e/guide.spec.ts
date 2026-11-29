@@ -80,10 +80,6 @@ test("from nothing to a capsule with a second copy", async ({ page }) => {
   await expect(page.locator('[data-step="second-copy"]')).toHaveAttribute("data-done", "true", { timeout: 30_000 });
   expect(existsSync(path.join(copy, "checksums.sha256"))).toBe(true);
 
-  await expect(page.getByText("This capsule has no kit yet.")).toBeVisible();
-  await page.getByRole("button", { name: "Add the capsule kit…" }).click();
-  await expect(page.getByRole("dialog", { name: "Choose the capsule kit" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 
   await page.getByRole("button", { name: "Check capsule" }).click();
   await expect(page.getByRole("status")).toHaveText("All files are intact.", { timeout: 30_000 });

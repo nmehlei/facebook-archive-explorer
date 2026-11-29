@@ -15,7 +15,6 @@ A copy of Facebook chats that can be read without Facebook and without the progr
 | `data/chats/NNNNNN.json` | one chat with all its messages |
 | `data/report.json` | counts: what was read and what is missing |
 | `media/<aa>/<sha256>.<ext>` | attachments, named by their SHA-256 (`<aa>` = its first two characters) |
-| `app/` | optional: the capsule kit — the program, its source, dependencies and rebuild instructions (see `app/README.txt`) |
 | `checksums.sha256` | SHA-256 of every file above |
 
 `originals/` is the source. `data/` and `media/` are derived from it and can be rebuilt.

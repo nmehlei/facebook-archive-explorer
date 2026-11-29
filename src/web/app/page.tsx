@@ -11,7 +11,6 @@ import { MePicker } from "@/components/MePicker";
 import { SearchPanel } from "@/components/SearchPanel";
 import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
-import { KitCard } from "@/components/KitCard";
 import { dateLocale } from "@/lib/dates";
 import { DesignContext, isDesign } from "@/lib/design";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
@@ -29,7 +28,7 @@ export default function Page() {
   const [state, setState] = useState<State | null>(null);
   const [problem, setProblem] = useState<"noToken" | "unreachable" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picking, setPicking] = useState<"download" | "kit" | null>(null);
+  const [picking, setPicking] = useState<"download" | null>(null);
   const [changing, setChanging] = useState(false);
   const [tab, setTab] = useState<"chats" | "search" | "guide" | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -213,7 +212,6 @@ export default function Page() {
         onChooseFiles={() => setPicking("download")}
         onExport={(target) => void act(() => api.exportCopy(target))}
       />
-      <KitCard t={t} kits={capsule.kits ?? []} busy={running} onAdd={() => setPicking("kit")} />
       <p className="row">
         <button className="button secondary" disabled={running} onClick={() => void act(api.check)}>{t("checkCapsule")}</button>
         <span className="muted">{t("checkText")}</span>
@@ -305,11 +303,10 @@ export default function Page() {
             key={picking}
             t={t}
             load={load}
-            single={picking === "kit" ? { title: t("kitPickerTitle"), hint: t("kitPickerHint") } : undefined}
             onClose={() => setPicking(null)}
             onImport={(paths) => {
               setPicking(null);
-              void act(() => (picking === "kit" ? api.addKit(paths[0]!) : api.importFiles(paths)));
+              void act(() => api.importFiles(paths));
             }}
           />
         )}
