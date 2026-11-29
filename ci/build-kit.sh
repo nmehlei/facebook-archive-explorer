@@ -28,6 +28,11 @@ done
 find "$work/packages" -name '*.nupkg' -exec cp {} "$kit/nuget/" \;
 
 echo "== npm packages (every platform)"
+# a real install first: besides the packages, npm looks up package descriptions, and only an install caches those
+rm -rf "$work/restore/src/web/node_modules"
+(cd "$work/restore/src/web" && npm ci --no-audit --no-fund --ignore-scripts --cache "$kit/npm-cache" >"$work/npm-ci.log" 2>&1) \
+  || { tail -30 "$work/npm-ci.log" >&2; exit 1; }
+# then what the install skipped: the packages for the other platforms
 node -e '
   const lock = require(process.argv[1]);
   const urls = Object.values(lock.packages).map((p) => p.resolved).filter((u) => u && u.startsWith("https://"));
