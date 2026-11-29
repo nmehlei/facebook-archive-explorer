@@ -4,7 +4,6 @@ import { ChatView } from "./ChatView";
 import { MePicker } from "./MePicker";
 import { MediaViewer } from "./MediaViewer";
 import { SearchPanel } from "./SearchPanel";
-import { Timeline } from "./Timeline";
 import { searchQuery } from "@/lib/api";
 import { monthsOf, monthStart } from "@/lib/timeline";
 import { translator } from "@/lib/i18n";
@@ -21,15 +20,6 @@ describe("timeline", () => {
 
     expect(months).toEqual([{ month: "2024-01", count: 5 }, { month: "2024-02", count: 1 }]);
     expect(monthStart("2024-02")).toBe(new Date(2024, 1, 1).getTime());
-  });
-
-  it("jumps to the month that was clicked", () => {
-    const onJump = vi.fn();
-    render(<Timeline t={t} locale="en" days={[{ day: "2024-01-05", count: 1 }, { day: "2024-03-05", count: 9 }]} onJump={onJump} />);
-
-    fireEvent.click(screen.getByTitle(/March 2024/));
-
-    expect(onJump).toHaveBeenCalledWith(new Date(2024, 2, 1).getTime());
   });
 });
 
@@ -60,21 +50,22 @@ describe("search", () => {
   });
 });
 
-describe("jump to date", () => {
-  it("asks for the messages around that day", async () => {
+describe("jump to a month", () => {
+  it("asks for the messages around the month that is clicked in the rail", async () => {
     const api = {
       messages: vi.fn().mockResolvedValue({ items: [], hasMoreBefore: false, hasMoreAfter: false }),
       media: vi.fn(),
       chatSearch: vi.fn().mockResolvedValue([]),
-      timeline: vi.fn().mockResolvedValue([]),
+      timeline: vi.fn().mockResolvedValue([{ day: "2020-05-17", count: 3 }, { day: "2021-01-02", count: 1 }]),
       mediaList: vi.fn().mockResolvedValue({ items: [], total: 0 }),
     };
     render(<ChatView api={api as never} chat={chat} t={t} locale="en" onBack={vi.fn()} focus={null} />);
     await waitFor(() => expect(api.messages).toHaveBeenCalledTimes(1));
 
-    fireEvent.change(screen.getByLabelText(t("jumpToDate")), { target: { value: "5/17/2020" } });
+    fireEvent.click(await screen.findByRole("button", { name: /^May 2020/ }));
 
-    await waitFor(() => expect(api.messages).toHaveBeenLastCalledWith(7, { aroundTs: new Date(2020, 4, 17).getTime() }));
+    await waitFor(() => expect(api.messages).toHaveBeenLastCalledWith(7, { aroundTs: new Date(2020, 4, 1).getTime() }));
+    expect(screen.getByRole("button", { name: /^May 2020/ }).getAttribute("aria-current")).toBe("true");
   });
 });
 

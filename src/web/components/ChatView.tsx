@@ -3,15 +3,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Client } from "@/lib/api";
 import { legacyEmoji } from "@/lib/emoji";
-import { localDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
 import { Avatar } from "./Avatar";
-import { DateField } from "./DateField";
-import { GroupBadge } from "./GroupBadge";
 import { MediaGallery } from "./MediaGallery";
 import { MessageList } from "./MessageList";
-import { Timeline } from "./Timeline";
+import { MonthRail } from "./MonthRail";
 
 type Api = Pick<Client, "messages" | "media" | "chatSearch" | "timeline" | "mediaList"> & Partial<Pick<Client, "save">>;
 
@@ -46,6 +43,7 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<{ id: number }[]>([]);
   const [hitAt, setHitAt] = useState(0);
+  const [month, setMonth] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const scroll = useRef<Scroll>(null);
   const busy = useRef(false);
@@ -67,6 +65,7 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
     setHits([]);
     setQuery("");
     setGallery(false);
+    setMonth(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     api.messages(chat.id, focus ? { around: focus.id } : {}).then(
       (page) => live && show(page, focus ? { to: "message", id: focus.id } : { to: "bottom" }, focus?.id ?? null),
@@ -156,53 +155,49 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
     void jump({ around: hits[next]!.id }, hits[next]!.id);
   }
 
-  function jumpToDate(value: string) {
-    const [y, m, d] = value.split("-").map(Number);
-    // typing a year fires a change per digit: only a complete year counts
-    if (y && y >= 1000 && m && d) {
-      void jump({ aroundTs: localDate(y, m, d) }, null);
-    }
-  }
-
   return (
     <section className={chat.isGroup ? "chatview group" : "chatview"}>
       <header className="chathead">
         <button className="link back" onClick={onBack}>← {t("back")}</button>
-        <Avatar seed={chat.avatarSeed} group={chat.isGroup} size={40} />
+        <Avatar seed={chat.avatarSeed} group={chat.isGroup} size={48} />
         <div className="chathead-text">
           <h2>{legacyEmoji(chat.title) || "—"}</h2>
-          <span className="chathead-kind muted">
-            {chat.isGroup ? <GroupBadge t={t} chat={chat} /> : <span>{t("privateChat")}</span>}
-            <span>{t("messageCount", { count: chat.messageCount })}</span>
+          <span className="muted">
+            {chat.isGroup && chat.participantCount > 0 ? t("people", { count: chat.participantCount }) : t(chat.isGroup ? "groupChat" : "privateChat")}
+            {" · "}
+            {t("messageCount", { count: chat.messageCount })}
           </span>
         </div>
+        <div className="chathead-tools">
+          <form onSubmit={(e) => { e.preventDefault(); void search(); }}>
+            <input type="search" aria-label={t("searchInChat")} placeholder={t("searchInChat")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </form>
+          {hits.length > 0 && (
+            <span className="row">
+              <button className="link" onClick={() => step(-1)}>{t("previous")}</button>
+              <span className="muted">{t("hitOf", { i: hitAt + 1, n: hits.length })}</span>
+              <button className="link" onClick={() => step(1)}>{t("next")}</button>
+            </span>
+          )}
+          <button className="link" onClick={() => setGallery((g) => !g)}>{t("gallery")}</button>
+        </div>
       </header>
-      <div className="tools">
-        <form onSubmit={(e) => { e.preventDefault(); void search(); }}>
-          <input type="search" aria-label={t("searchInChat")} placeholder={t("searchInChat")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        </form>
-        {hits.length > 0 && (
-          <span className="row">
-            <button className="link" onClick={() => step(-1)}>{t("previous")}</button>
-            <span className="muted">{t("hitOf", { i: hitAt + 1, n: hits.length })}</span>
-            <button className="link" onClick={() => step(1)}>{t("next")}</button>
-          </span>
-        )}
-        <DateField label={t("jumpToDate")} locale={locale} language={language} onChange={jumpToDate} />
-        <button className="link" onClick={() => setGallery((g) => !g)}>{t("gallery")}</button>
-      </div>
-      <Timeline t={t} locale={locale} days={days} onJump={(ts) => void jump({ aroundTs: ts }, null)} />
-      {gallery && <MediaGallery api={api} t={t} chatId={chat.id} onClose={() => setGallery(false)} />}
-      {error && <p className="banner failed" role="alert">{error}</p>}
-      <div
-        className="scroller"
-        ref={scroller}
-        onScroll={(e) => e.currentTarget.scrollTop < 120 && more.before && void loadEarlier()}
-      >
-        {more.before && <button className="button secondary more" onClick={() => void loadEarlier()}>{t("loadEarlier")}</button>}
-        {loaded && items.length === 0 && <p className="muted">{t("emptyChat")}</p>}
-        <MessageList t={t} locale={locale} group={chat.isGroup} messages={items} loadMedia={api.media} onSave={api.save} highlight={highlight} />
-        {more.after && <button className="button secondary more" onClick={() => void loadLater()}>{t("loadLater")}</button>}
+      <div className="chatbody">
+        <div className="chatmain">
+          {gallery && <MediaGallery api={api} t={t} chatId={chat.id} onClose={() => setGallery(false)} />}
+          {error && <p className="banner failed" role="alert">{error}</p>}
+          <div
+            className="scroller"
+            ref={scroller}
+            onScroll={(e) => e.currentTarget.scrollTop < 120 && more.before && void loadEarlier()}
+          >
+            {more.before && <button className="button secondary more" onClick={() => void loadEarlier()}>{t("loadEarlier")}</button>}
+            {loaded && items.length === 0 && <p className="muted">{t("emptyChat")}</p>}
+            <MessageList t={t} locale={locale} group={chat.isGroup} messages={items} loadMedia={api.media} onSave={api.save} highlight={highlight} />
+            {more.after && <button className="button secondary more" onClick={() => void loadLater()}>{t("loadLater")}</button>}
+          </div>
+        </div>
+        <MonthRail t={t} locale={locale} days={days} current={month} onJump={(ts, m) => { setMonth(m); void jump({ aroundTs: ts }, null); }} />
       </div>
     </section>
   );
