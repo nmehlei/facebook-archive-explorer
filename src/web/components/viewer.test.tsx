@@ -89,6 +89,31 @@ describe("chat list", () => {
   });
 });
 
+describe("chat list by year", () => {
+  const dated = (id: number, title: string, year: number): ChatSummary => ({ ...chat(id, title), lastMs: new Date(year, 5, 1).getTime() });
+  const show = (chats = [dated(1, "Old", 2015), dated(2, "New", 2018), dated(3, "Newer", 2018)]) =>
+    render(<ChatList t={t} locale="en" chats={chats} selected={null} filter="" onFilter={vi.fn()} onSelect={vi.fn()} />);
+
+  it("puts chats under their year, newest year first, with nothing but the year", () => {
+    show();
+
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["2018", "2015"]);
+    expect(screen.queryByText(/last active/i)).toBeNull();
+  });
+
+  it("lists a chat without any date under a heading of its own, last", () => {
+    show([dated(1, "Dated", 2016), { ...chat(2, "Undated"), lastMs: null }]);
+
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["2016", t("noDate")]);
+  });
+
+  it("keeps a very long title in one line", () => {
+    const { container } = show([dated(1, "x".repeat(300), 2016)]);
+
+    expect(container.querySelector(".chat-title")?.textContent).toHaveLength(300); // cut by the stylesheet, not by the text
+  });
+});
+
 describe("own picture", () => {
   it("shows a picture from the capsule in place of the initials", async () => {
     const load = vi.fn(() => Promise.resolve("blob:me"));
@@ -149,7 +174,7 @@ describe("chat kinds", () => {
     show();
 
     expect(screen.getByText(t("people", { count: 5 }))).toBeTruthy();
-    expect(screen.getAllByText(t("groupChat"))).toHaveLength(1);
+    expect(screen.queryByText(t("groupChat"))).toBeNull(); // the paired picture says "group"; the list needs no label
   });
 
   it("filters by private chats and groups", () => {
@@ -172,8 +197,8 @@ describe("chat kinds", () => {
     expect(crew!.classList.contains("group")).toBe(true);
     expect(ann!.querySelectorAll(".avatar svg.art")).toHaveLength(1); // one round picture
     expect(crew!.querySelectorAll(".avatar-pair svg.art")).toHaveLength(2); // two, overlapping
-    expect(crew!.querySelector(".badge")?.textContent).toContain(t("groupChat"));
-    expect(ann!.querySelector(".badge")).toBeNull();
+    expect(crew!.querySelector(".chat-people")?.textContent).toBe(t("people", { count: 5 }));
+    expect(ann!.querySelector(".chat-people")).toBeNull();
   });
 
   it("previews a notice in the app's own words", () => {

@@ -155,6 +155,7 @@ const en = {
   noticeLink: "Shared link",
   noticeGone: "Facebook did not include the file in the download.",
   noChatsOfKind: "No chats of this kind.",
+  noDate: "No date",
 };
 
 export type Key = keyof typeof en;
@@ -296,6 +297,7 @@ const de: Record<Key, string> = {
   noticeLink: "Geteilter Link",
   noticeGone: "Facebook hat die Datei nicht in den Download gelegt.",
   noChatsOfKind: "Keine Chats dieser Art.",
+  noDate: "Ohne Datum",
   settings: "Einstellungen",
   theme: "Darstellung",
   themeAuto: "Automatisch",

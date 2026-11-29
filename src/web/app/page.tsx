@@ -167,7 +167,7 @@ export default function Page() {
 
   useEffect(() => {
     // the chat list follows the capsule: new after an import, empty while it is being changed
-    if (!api || shown !== "chats" || !readable || running || setup) {
+    if (!api || !readable || running || setup) {
       return;
     }
     let live = true;
@@ -175,120 +175,150 @@ export default function Page() {
     return () => {
       live = false;
     };
-  }, [api, shown, readable, running, setup, filter, imports]);
+  }, [api, readable, running, setup, filter, imports]);
+
+  const shell = !problem && state !== null && api !== null && !!capsule?.available && !setup && readable;
+  const pane = shell && shown === "chats" && !chat ? "list" : "main";
+  const gear = (
+      <button className="gear" aria-label={t("settings")} title={t("settings")} onClick={() => setSettingsOpen(true)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.97 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34H9.1a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z" />
+        </svg>
+      </button>
+  );
+  const me = api && myPicture && (
+    <span className="me" title={t("you", { name: myPicture.name })}>
+      <Avatar seed={myPicture.name} size={36} src={myPicture.src} load={api.media} />
+    </span>
+  );
+  const notices = state && (
+    <>
+      {error && <p className="banner failed" role="alert">{t("failed", { error })}</p>}
+      <JobBanner job={state.job} t={t} />
+    </>
+  );
+  const guide = api && capsule?.available && (
+    <>
+      <p className="where">
+        {t("capsuleAt")} <span className="path">{capsule.path}</span>{" "}
+        <button className="link" disabled={running} onClick={() => setChanging(true)}>{t("changeCapsule")}</button>
+      </p>
+      <Guide
+        t={t}
+        locale={dates}
+        capsule={capsule}
+        busy={running}
+        onTick={(step, done) => void act(() => api.tick(step, done))}
+        onChooseFiles={() => setPicking("download")}
+        onExport={(target) => void act(() => api.exportCopy(target))}
+      />
+      <KitCard t={t} kits={capsule.kits ?? []} busy={running} onAdd={() => setPicking("kit")} />
+      <p className="row">
+        <button className="button secondary" disabled={running} onClick={() => void act(api.check)}>{t("checkCapsule")}</button>
+        <span className="muted">{t("checkText")}</span>
+      </p>
+    </>
+  );
 
   return (
     <DesignContext.Provider value={preferences.design}>
-    <main className={shown !== "guide" && readable ? "wide" : undefined}>
-      <header>
-        <div className="brand">
-          <Logo size={44} />
-          <div>
-            <h1>{t("appName")}</h1>
-            <p className="muted">{t("tagline")}</p>
-          </div>
-        </div>
-        <div className="row">
-          {api && myPicture && (
-            <span className="me" title={t("you", { name: myPicture.name })}>
-              <Avatar seed={myPicture.name} size={36} src={myPicture.src} load={api.media} />
-            </span>
-          )}
-          <button className="gear" aria-label={t("settings")} title={t("settings")} onClick={() => setSettingsOpen(true)}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.97 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34H9.1a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z" />
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      {problem ? (
-        <p className="card warning" role="alert">{t(problem)}</p>
-      ) : (
-        state && api && (
+      <main className={shell ? "shell" : undefined} data-pane={shell ? pane : undefined}>
+        {shell && api && state ? (
           <>
-            {setup && (
-              <CapsuleSetup
-                t={t}
-                initial={capsule?.path ?? state.suggested}
-                missing={capsule && !capsule.available ? capsule.path : null}
-                busy={running}
-                onChoose={(path) => void act(async () => {
-                  await api.choose(path);
-                  setChanging(false);
-                })}
-                onCancel={capsule?.available ? () => setChanging(false) : undefined}
-              />
-            )}
-            {error && <p className="banner failed" role="alert">{t("failed", { error })}</p>}
-            <JobBanner job={state.job} t={t} />
-            {capsule?.available && !setup && readable && (
+            <aside className="side">
+              <div className="brandrow">
+                <div className="brand">
+                  <Logo size={32} />
+                  <h1>{t("appName")}</h1>
+                </div>
+                <div className="row">{me}{gear}</div>
+              </div>
               <div className="tabs" role="tablist">
                 <button role="tab" aria-selected={shown === "chats"} onClick={() => setTab("chats")}>{t("tabChats")}</button>
                 <button role="tab" aria-selected={shown === "search"} onClick={() => setTab("search")}>{t("tabSearch")}</button>
                 <button role="tab" aria-selected={shown === "guide"} onClick={() => setTab("guide")}>{t("tabGuide")}</button>
               </div>
-            )}
-            {capsule?.available && !setup && readable && !meKnown && shown !== "guide" && (
-              <MePicker api={api} t={t} onDone={() => setMeVersion((v) => v + 1)} />
-            )}
-            {capsule?.available && !setup && shown === "search" && readable && (
-              <SearchPanel api={api} t={t} locale={dates} language={locale} onOpen={(hit) => void openHit(hit)} />
-            )}
-            {capsule?.available && !setup && shown === "chats" && readable && (
-              <div className={chat ? "viewer has-chat" : "viewer"}>
-                <ChatList t={t} locale={dates} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={(c) => { setFocus(null); setChat(c); }} />
-                {chat ? (
-                  <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={dates} language={locale} focus={focus} onBack={() => setChat(null)} />
-                ) : (
-                  <p className="muted pick">{t("pickChat")}</p>
-                )}
-              </div>
-            )}
-            {capsule?.available && !setup && shown === "guide" && (
-              <>
-                <p className="where">
-                  {t("capsuleAt")} <span className="path">{capsule.path}</span>{" "}
-                  <button className="link" disabled={running} onClick={() => setChanging(true)}>{t("changeCapsule")}</button>
-                </p>
-                <Guide
-                  t={t}
-                  locale={dates}
-                  capsule={capsule}
-                  busy={running}
-                  onTick={(step, done) => void act(() => api.tick(step, done))}
-                  onChooseFiles={() => setPicking("download")}
-                  onExport={(target) => void act(() => api.exportCopy(target))}
-                />
-                <KitCard t={t} kits={capsule.kits ?? []} busy={running} onAdd={() => setPicking("kit")} />
-                <p className="row">
-                  <button className="button secondary" disabled={running} onClick={() => void act(api.check)}>{t("checkCapsule")}</button>
-                  <span className="muted">{t("checkText")}</span>
-                </p>
-              </>
-            )}
-            {picking && (
-              <FilePicker
-                key={picking}
-                t={t}
-                load={load}
-                single={picking === "kit" ? { title: t("kitPickerTitle"), hint: t("kitPickerHint") } : undefined}
-                onClose={() => setPicking(null)}
-                onImport={(paths) => {
-                  setPicking(null);
-                  void act(() => (picking === "kit" ? api.addKit(paths[0]!) : api.importFiles(paths)));
-                }}
-              />
-            )}
+              <ChatList t={t} locale={dates} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={(c) => { setFocus(null); setChat(c); setTab("chats"); }} />
+              <footer className="muted">{t("unencrypted")}</footer>
+            </aside>
+            <section className="pane">
+              {notices}
+              {!meKnown && shown !== "guide" && <MePicker api={api} t={t} onDone={() => setMeVersion((v) => v + 1)} />}
+              {shown === "search" && (
+                <div className="stagepad">
+                  <button className="link back" onClick={() => setTab("chats")}>← {t("tabChats")}</button>
+                  <SearchPanel api={api} t={t} locale={dates} language={locale} onOpen={(hit) => void openHit(hit)} />
+                </div>
+              )}
+              {shown === "chats" && (chat ? (
+                <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={dates} language={locale} focus={focus} onBack={() => setChat(null)} />
+              ) : (
+                <p className="muted pick">{t("pickChat")}</p>
+              ))}
+              {shown === "guide" && (
+                <div className="stagepad">
+                  <button className="link back" onClick={() => setTab("chats")}>← {t("tabChats")}</button>
+                  {guide}
+                </div>
+              )}
+            </section>
           </>
-        )
-      )}
-      {settingsOpen && (
-        <SettingsDialog t={t} preferences={preferences} uiLocale={locale} browserLocale={browserLocale} onChange={changePreferences} onClose={closeSettings} />
-      )}
-      <footer className="muted">{t("unencrypted")}</footer>
-    </main>
+        ) : (
+          <>
+            <header>
+              <div className="brand">
+                <Logo size={44} />
+                <div>
+                  <h1>{t("appName")}</h1>
+                  <p className="muted">{t("tagline")}</p>
+                </div>
+              </div>
+              <div className="row">{me}{gear}</div>
+            </header>
+            {problem ? (
+              <p className="card warning" role="alert">{t(problem)}</p>
+            ) : (
+              state && api && (
+                <>
+                  {setup && (
+                    <CapsuleSetup
+                      t={t}
+                      initial={capsule?.path ?? state.suggested}
+                      missing={capsule && !capsule.available ? capsule.path : null}
+                      busy={running}
+                      onChoose={(path) => void act(async () => {
+                        await api.choose(path);
+                        setChanging(false);
+                      })}
+                      onCancel={capsule?.available ? () => setChanging(false) : undefined}
+                    />
+                  )}
+                  {notices}
+                  {!setup && guide}
+                </>
+              )
+            )}
+            <footer className="muted">{t("unencrypted")}</footer>
+          </>
+        )}
+        {picking && api && (
+          <FilePicker
+            key={picking}
+            t={t}
+            load={load}
+            single={picking === "kit" ? { title: t("kitPickerTitle"), hint: t("kitPickerHint") } : undefined}
+            onClose={() => setPicking(null)}
+            onImport={(paths) => {
+              setPicking(null);
+              void act(() => (picking === "kit" ? api.addKit(paths[0]!) : api.importFiles(paths)));
+            }}
+          />
+        )}
+        {settingsOpen && (
+          <SettingsDialog t={t} preferences={preferences} uiLocale={locale} browserLocale={browserLocale} onChange={changePreferences} onClose={closeSettings} />
+        )}
+      </main>
     </DesignContext.Provider>
   );
 }

@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { emojify, legacyEmoji } from "@/lib/emoji";
 import { formatDate } from "@/lib/format";
+import { groupByYear } from "@/lib/years";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary } from "@/lib/types";
 import { Avatar } from "./Avatar";
-import { GroupBadge } from "./GroupBadge";
 
 interface Props {
   t: Translate;
@@ -32,24 +32,31 @@ export function ChatList({ t, locale, chats, selected, filter, onFilter, onSelec
           <button key={id} role="tab" aria-selected={kind === id} onClick={() => setKind(id)}>{label}</button>
         ))}
       </div>
-      <ul>
-        {shown.map((chat) => (
-          <li key={chat.id}>
-            <button className={`chat${chat.isGroup ? " group" : ""}${chat.id === selected ? " current" : ""}`} onClick={() => onSelect(chat)}>
-              <Avatar seed={chat.avatarSeed} group={chat.isGroup} />
-              <span className="chat-body">
-                <span className="chat-title">{legacyEmoji(chat.title) || "—"}</span>
-                <span className="chat-date muted">{formatDate(chat.lastMs, locale)}</span>
-                <span className="chat-preview muted">
-                  {chat.lastNotice ? `${chat.lastNotice === "link" ? "🔗" : "📎"} ${t(chat.lastNotice === "link" ? "noticeLink" : "noticeAttachment")}` : emojify(chat.lastPreview ?? "")}
-                </span>
-                {chat.isGroup && <span className="chat-kind"><GroupBadge t={t} chat={chat} /></span>}
-              </span>
-            </button>
-          </li>
+      <div className="years">
+        {groupByYear(shown).map(({ year, chats: inYear }) => (
+          <section key={year ?? "none"} className="year-group">
+            <h3 className="year">{year ?? t("noDate")}</h3>
+            <ul>
+              {inYear.map((chat) => (
+                <li key={chat.id}>
+                  <button className={`chat${chat.isGroup ? " group" : ""}${chat.id === selected ? " current" : ""}`} onClick={() => onSelect(chat)}>
+                    <Avatar seed={chat.avatarSeed} group={chat.isGroup} size={36} />
+                    <span className="chat-body">
+                      <span className="chat-title">{legacyEmoji(chat.title) || "—"}</span>
+                      <span className="chat-date">{formatDate(chat.lastMs, locale)}</span>
+                      <span className="chat-preview">
+                        {chat.isGroup && chat.participantCount > 0 && <span className="chat-people">{t("people", { count: chat.participantCount })}</span>}
+                        {chat.lastNotice ? `${chat.lastNotice === "link" ? "🔗" : "📎"} ${t(chat.lastNotice === "link" ? "noticeLink" : "noticeAttachment")}` : emojify(chat.lastPreview ?? "")}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-        {shown.length === 0 && <li className="muted empty">{t("noChatsOfKind")}</li>}
-      </ul>
+        {shown.length === 0 && <p className="empty">{t("noChatsOfKind")}</p>}
+      </div>
     </nav>
   );
 }
