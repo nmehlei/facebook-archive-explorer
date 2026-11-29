@@ -3,7 +3,9 @@
 The capsule format is described in [`src/Explorer/Capsule/FORMAT.md`](../src/Explorer/Capsule/FORMAT.md), which
 is also written into every capsule.
 
-## Assumed input (not yet checked against a real download)
+## Input
+
+What the readers expect. See the last section for what a real download has confirmed.
 
 **Regular download (JSON):** `your_facebook_activity/messages/<folder>/<thread>/message_N.json` (older:
 `messages/…`), newest first, `message_1` newest. `participants[].name`, `title`, `messages[]` with
@@ -27,8 +29,9 @@ separate chats).
 
 ## Checked against a real download (shape report only)
 
-Checked on 2026-11-29 for the regular JSON download, from field names and counts only. The values, and the result of
-an import, are not checked yet.
+Checked on 2026-11-29 for the regular JSON download, from field names and counts only. The values were not looked at.
+Importing that download gave the same number of messages and attachment references as counted in it, with no file
+missing, unreadable or skipped.
 
 - Matches: `your_facebook_activity/messages/{inbox,archived_threads,filtered_threads,message_requests}/<thread>/message_N.json`,
   `personal_information/profile_information/profile_information.json` with `profile_v2.name.full_name`, the message

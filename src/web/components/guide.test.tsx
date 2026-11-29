@@ -14,7 +14,7 @@ const report: ImportReport = {
 };
 const ids = ["request-regular", "request-e2ee", "save-files", "add-files", "check-report", "second-copy"] as const;
 const capsule: Capsule = {
-  path: "/tmp/capsule", available: true, imports: 0, report, copiedUtc: null, copiedTo: null, generation: 1,
+  path: "/tmp/capsule", available: true, imports: 0, report, copiedUtc: null, copiedTo: null, generation: 1, kits: null,
   steps: ids.map((id) => ({ id, done: id === "request-regular", automatic: id === "request-regular" || id === "second-copy" })),
 };
 

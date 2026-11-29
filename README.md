@@ -2,18 +2,20 @@
   <img src="docs/brand/logo.svg" alt="" width="112" height="112">
 </p>
 
-# Facebook Archive Explorer
+# Archive Explorer
 
 A time capsule for your Facebook chats: kept on your own computer, readable without Facebook, without your
 account and without the internet. The counterpart of
 [whatsapp-archive-explorer](https://github.com/nmehlei/whatsapp-archive-explorer).
 
 > [!WARNING]
-> **Early state.** The guided setup, the capsule and a chat viewer work. Nothing has been checked
-> against a real Facebook download, Meta's menu names are unverified, and support for the encrypted-chats download
-> is provisional. Your downloads are always kept unchanged, so a later version can read them again.
+> **Early state.** The regular Facebook download has been tried with one real download: message and attachment
+> counts matched. It had no reactions, videos or GIFs, so those are still read as publicly described. The
+> encrypted-chats download is **untested**, and Meta's menu names in the guide are unverified. Your downloads are
+> always kept unchanged, so a later version can read them again.
 
-Not affiliated with, endorsed or sponsored by Meta Platforms, Inc.
+Not affiliated with, endorsed or sponsored by Meta Platforms, Inc. Facebook and Messenger are trademarks of Meta
+Platforms, Inc.; they are named only to say which downloads this program reads.
 
 ## Start
 
@@ -46,16 +48,29 @@ photos, videos and files from the capsule, reactions, calls and unsent messages;
 timeline and a gallery. Links and online files that were shared are shown as saved text and never loaded. If
 the download does not say who you are, the page asks once. Videos and sounds load only when you press them.
 
+Private chats and groups look different: a group has two overlapping pictures, a badge and the number of people.
+The pictures are abstract and generated from the name, so a person always looks the same.
+
 The gear button holds the settings: light, dark or automatic; German or English; and the date layout. Profile
-pictures: a download holds only your own, which is shown at the top; everyone else gets initials.
+pictures: a download holds only your own, which is shown at the top; everyone else gets a generated one.
 
 How the capsule is built is described in the `FORMAT.md` inside every capsule.
+
+## Keeping it readable: the capsule kit
+
+Your capsule's chats are plain JSON, but you will want the program too. Each release has a **capsule kit**: ready-made
+builds for macOS, Windows and Linux, the source, a copy of every dependency and instructions to build it again
+without the internet. Download the file ending in `-capsule-kit.zip` and `SHA256SUMS` of the same release into one
+folder, then add the kit in the setup guide (or with the `kit` command). It is checked against the list, which finds a
+damaged download; to check who made it, verify the list's signature (`SHA256SUMS.sigstore.json`, with cosign). It is
+kept in the capsule's `app/` folder and is part of every verified copy. Not included: the .NET SDK and Node.js.
 
 ## Without the page
 
 | Command | What it does |
 | --- | --- |
 | `import <zip\|folder>… --capsule <dir>` | Add downloads to a capsule |
+| `kit <kit.zip> --capsule <dir>` | Keep the program itself in the capsule |
 | `check <capsule>` | Verify every file against its checksum |
 | `export <capsule> <target>` | Verified copy of the capsule |
 | `reread <capsule>` | Read the kept downloads again, e.g. with a newer version |
@@ -76,6 +91,7 @@ npm test --prefix src/web
 EXPLORER_BIN=<published binary> npm run e2e --prefix src/web   # in a throw-away home folder
 dotnet run --project src/DemoArchive -- ./demo-download     # invented downloads to try it with
 dotnet publish src/Explorer -c Release -r osx-arm64 -o artifacts/osx-arm64   # Intel Mac: osx-x64
+ci/build-kit.sh 0.0.0-dev artifacts artifacts/kit            # capsule kit from the committed state and builds
 ```
 
 ## License

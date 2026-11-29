@@ -3,7 +3,7 @@ namespace FacebookArchive.Index;
 public static class IndexSchema
 {
     /// <summary>Bump whenever tables, tokenizer or reading rules change: older indexes are rebuilt.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     public const string Create = """
         CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -18,6 +18,7 @@ public static class IndexSchema
             first_ms INTEGER,
             last_ms INTEGER,
             last_preview TEXT,
+            last_notice TEXT,
             is_group INTEGER NOT NULL DEFAULT 0,
             participant_count INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE messages (

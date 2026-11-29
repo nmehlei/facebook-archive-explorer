@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Facebook Archive Explorer",
+  title: "Archive Explorer",
   description: "Keep your Facebook chats in a time capsule on your own computer",
   robots: { index: false, follow: false },
 };

@@ -11,6 +11,7 @@ import { MePicker } from "@/components/MePicker";
 import { SearchPanel } from "@/components/SearchPanel";
 import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
+import { KitCard } from "@/components/KitCard";
 import { dateLocale } from "@/lib/dates";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
 import { translator, type Key, type Locale } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export default function Page() {
   const [state, setState] = useState<State | null>(null);
   const [problem, setProblem] = useState<"noToken" | "unreachable" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<"download" | "kit" | null>(null);
   const [changing, setChanging] = useState(false);
   const [tab, setTab] = useState<"chats" | "search" | "guide" | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
@@ -184,7 +185,7 @@ export default function Page() {
         <div className="row">
           {api && myPicture && (
             <span className="me" title={t("you", { name: myPicture.name })}>
-              <Avatar name={myPicture.name} size={36} src={myPicture.src} load={api.media} />
+              <Avatar seed={myPicture.name} size={36} src={myPicture.src} load={api.media} />
             </span>
           )}
           <button className="gear" aria-label={t("settings")} title={t("settings")} onClick={() => setSettingsOpen(true)}>
@@ -251,9 +252,10 @@ export default function Page() {
                   capsule={capsule}
                   busy={running}
                   onTick={(step, done) => void act(() => api.tick(step, done))}
-                  onChooseFiles={() => setPicking(true)}
+                  onChooseFiles={() => setPicking("download")}
                   onExport={(target) => void act(() => api.exportCopy(target))}
                 />
+                <KitCard t={t} kits={capsule.kits ?? []} busy={running} onAdd={() => setPicking("kit")} />
                 <p className="row">
                   <button className="button secondary" disabled={running} onClick={() => void act(api.check)}>{t("checkCapsule")}</button>
                   <span className="muted">{t("checkText")}</span>
@@ -262,12 +264,14 @@ export default function Page() {
             )}
             {picking && (
               <FilePicker
+                key={picking}
                 t={t}
                 load={load}
-                onClose={() => setPicking(false)}
+                single={picking === "kit" ? { title: t("kitPickerTitle"), hint: t("kitPickerHint") } : undefined}
+                onClose={() => setPicking(null)}
                 onImport={(paths) => {
-                  setPicking(false);
-                  void act(() => api.importFiles(paths));
+                  setPicking(null);
+                  void act(() => (picking === "kit" ? api.addKit(paths[0]!) : api.importFiles(paths)));
                 }}
               />
             )}

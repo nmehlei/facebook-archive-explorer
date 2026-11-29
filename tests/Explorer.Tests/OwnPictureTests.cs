@@ -67,6 +67,21 @@ public sealed class OwnPictureTests : IDisposable
     }
 
     [Fact]
+    public void ReadingAgain_BringsTheFormatDescriptionUpToDate()
+    {
+        PictureAfterImport();
+        var file = Path.Combine(_store.Root, "FORMAT.md");
+        var current = File.ReadAllText(file);
+        File.WriteAllText(file, "written by an older version");
+        _store.RefreshChecksums();
+
+        new Importer(_store, Disk.Plenty).Rebuild();
+
+        Assert.Equal(current, File.ReadAllText(file));
+        Assert.True(Checksums.Check(_store.Root).Ok);
+    }
+
+    [Fact]
     public void WithoutAProfileAlbum_ThereIsNoPicture() =>
         Assert.Null(PictureAfterImport(Album(0, "Holiday", ("beach.jpg", 900)), ($"{Posts}/media/a/beach.jpg", "beach")));
 }

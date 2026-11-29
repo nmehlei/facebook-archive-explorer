@@ -72,7 +72,7 @@ describe("message list", () => {
 });
 
 const chat = (id: number, title: string): ChatSummary => ({
-  id, title, source: "regular", messageCount: 3, firstMs: day(1), lastMs: day(2), lastPreview: "hello", isGroup: false, participantCount: 2,
+  id, title, source: "regular", messageCount: 3, firstMs: day(1), lastMs: day(2), lastPreview: "hello", isGroup: false, participantCount: 2, avatarSeed: title, lastNotice: null,
 });
 
 describe("chat list", () => {
@@ -92,9 +92,9 @@ describe("chat list", () => {
 describe("own picture", () => {
   it("shows a picture from the capsule in place of the initials", async () => {
     const load = vi.fn(() => Promise.resolve("blob:me"));
-    const { container } = render(<Avatar name="Mara Muster" src="/media/ab/me.jpg" load={load} />);
+    const { container } = render(<Avatar seed="Mara Muster" src="/media/ab/me.jpg" load={load} />);
 
-    expect(container.querySelector(".avatar")?.textContent).toBe("MM"); // until it has arrived
+    expect(container.querySelector(".avatar svg.art")).not.toBeNull(); // generated until it has arrived
     await waitFor(() => expect(container.querySelector(".avatar img")?.getAttribute("src")).toBe("blob:me"));
     expect(load).toHaveBeenCalledWith("/media/ab/me.jpg");
   });
@@ -164,11 +164,28 @@ describe("chat kinds", () => {
     expect(screen.queryByText("Crew")).toBeNull();
   });
 
-  it("gives every chat an avatar with initials", () => {
+  it("styles private chats and groups differently", () => {
     const { container } = show();
+    const [ann, crew] = Array.from(container.querySelectorAll("button.chat"));
 
-    expect(container.querySelectorAll(".avatar")).toHaveLength(2);
-    expect(container.querySelector(".avatar")?.textContent).toBe("A");
+    expect(ann!.classList.contains("group")).toBe(false);
+    expect(crew!.classList.contains("group")).toBe(true);
+    expect(ann!.querySelectorAll(".avatar svg.art")).toHaveLength(1); // one round picture
+    expect(crew!.querySelectorAll(".avatar-pair svg.art")).toHaveLength(2); // two, overlapping
+    expect(crew!.querySelector(".badge")?.textContent).toContain(t("groupChat"));
+    expect(ann!.querySelector(".badge")).toBeNull();
+  });
+
+  it("previews a notice in the app's own words", () => {
+    render(<ChatList t={t} locale="en" chats={[{ ...chat(1, "Ann"), lastPreview: null, lastNotice: "attachment" }]} selected={null} filter="" onFilter={vi.fn()} onSelect={vi.fn()} />);
+
+    expect(screen.getByText(`📎 ${t("noticeAttachment")}`)).toBeTruthy();
+  });
+
+  it("names senders in a group even when only two of them are on screen", () => {
+    const { container } = render(<MessageList t={t} locale="en" group messages={[msg(1, day(1), "Ann"), msg(2, day(1, 13), "Me")]} loadMedia={vi.fn()} />);
+
+    expect(container.querySelector(".sender")?.textContent).toBe("Ann");
   });
 });
 

@@ -9,8 +9,8 @@ namespace FacebookArchive.Cli;
 internal static partial class Commands
 {
     private const string Unverified =
-        "note: this version has not been checked against a real Facebook download; support for the encrypted-chats\n" +
-        "      download is provisional. Your downloads are kept unchanged, so 'reread' can redo the reading later.";
+        "note: reading the regular download has been tried with one real download (without reactions, videos or GIFs);\n" +
+        "      the encrypted-chats download is untested. Your downloads are kept, so 'reread' can redo the reading later.";
 
     private const string Unencrypted =
         "note: the capsule is not encrypted. Keep it on an encrypted disk and out of shared or cloud-synced folders.";
@@ -26,6 +26,7 @@ internal static partial class Commands
         return (args[0], values, option) switch
         {
             ("import", [_, ..], "--capsule") => Import(values, optionValue!, output, freeBytes),
+            ("kit", [var kit], "--capsule") => AddKit(kit, optionValue!, output, freeBytes),
             ("check", [var capsule], null) => Check(capsule, output),
             ("export", [var capsule, var target], null) => Export(capsule, target, output, freeBytes),
             ("reread", [var capsule], null) => Reread(capsule, output),
@@ -73,6 +74,13 @@ internal static partial class Commands
         output.WriteLine($"capsule: {store.Root}");
         output.WriteLine(result.AlreadyPresent ? "these files are already in the capsule; nothing changed" : "imported");
         Print(result.Report, output);
+        return 0;
+    }
+
+    private static int AddKit(string kit, string capsule, TextWriter output, Func<string, long>? freeBytes)
+    {
+        using var store = CapsuleStore.Open(capsule);
+        output.WriteLine(Kit.Add(store, kit, freeBytes) ? "the kit is in the capsule" : "that kit is already in the capsule");
         return 0;
     }
 

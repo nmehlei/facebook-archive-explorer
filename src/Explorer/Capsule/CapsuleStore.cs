@@ -101,6 +101,7 @@ public sealed class CapsuleStore : IDisposable
         Directory.Move(stagedDataDir, In("data"));
         AtomicFile.Write(In(ManifestFile), JsonSerializer.Serialize(next, Json));
         Manifest = next;
+        WriteFormatDescription(); // the description must match what this version has just written
         ClearPendingMarkers();
         RefreshChecksums();
         if (Directory.Exists(In("data.old")))
@@ -139,6 +140,13 @@ public sealed class CapsuleStore : IDisposable
             }
         }
         Checksums.Write(Root, Manifest.Generation, known);
+    }
+
+    private void WriteFormatDescription()
+    {
+        using var source = typeof(CapsuleStore).Assembly.GetManifestResourceStream("FORMAT.md")!;
+        using var target = File.Create(In("FORMAT.md"));
+        source.CopyTo(target);
     }
 
     public void Dispose() => _lock.Dispose();
@@ -260,6 +268,13 @@ public sealed class CapsuleStore : IDisposable
             }
         }
         ClearPendingMarkers();
+        if (Directory.Exists(In("app")))
+        {
+            foreach (var part in Directory.GetFiles(In("app"), "*.part"))
+            {
+                File.Delete(part); // adding a kit was cut off
+            }
+        }
 
         // completes an interrupted creation; never invents data for a capsule that had some
         if (Manifest.Generation == 0 && !File.Exists(In("data/index.json")))
@@ -270,9 +285,7 @@ public sealed class CapsuleStore : IDisposable
         }
         if (Manifest.Generation == 0 && !File.Exists(In("FORMAT.md")))
         {
-            using var source = typeof(CapsuleStore).Assembly.GetManifestResourceStream("FORMAT.md")!;
-            using var target = File.Create(In("FORMAT.md"));
-            source.CopyTo(target);
+            WriteFormatDescription();
         }
         var removed = interrupted && RemoveUnreferencedMedia();
         // A list that is merely out of date is rewritten. A missing or unreadable one is damage for `check` to

@@ -8,7 +8,7 @@ const calls: string[] = [];
 const saved: unknown[] = [];
 
 const report = { chats: 1, messages: 1, messagesPerYear: {}, first: null, last: null, attachments: 0, missingAttachments: 0, remoteReferences: 0, unreadableFiles: 0, skippedRecords: 0, skippedEntries: 0, htmlImports: 0, unreadImports: 0, imports: [] };
-const chat = { id: 1, title: "Crew", source: "regular", messageCount: 1, firstMs: 1000, lastMs: 1000, lastPreview: "hi" };
+const chat = { id: 1, title: "Crew", source: "regular", messageCount: 1, firstMs: 1000, lastMs: 1000, lastPreview: "hi", isGroup: false, participantCount: 2, avatarSeed: "Crew", lastNotice: null };
 const message = { id: 5, ts: 1000, sender: "Ann", mine: false, text: "hello there", type: null, unsent: false, callSeconds: null, share: null, reactions: [], attachments: [] };
 
 beforeEach(() => {

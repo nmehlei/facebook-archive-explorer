@@ -41,10 +41,11 @@ export interface Capsule {
   copiedUtc: string | null;
   copiedTo: string | null;
   generation: number;
+  kits: string[] | null;
 }
 
 export interface Job {
-  kind: "none" | "import" | "export" | "check";
+  kind: "none" | "import" | "export" | "check" | "kit";
   state: "idle" | "running" | "done" | "failed";
   error: string | null;
   alreadyPresent: boolean;
@@ -72,6 +73,9 @@ export interface ChatSummary {
   lastPreview: string | null;
   isGroup: boolean;
   participantCount: number;
+  /** What the generated picture is made from. */
+  avatarSeed: string;
+  lastNotice: "attachment" | "link" | null;
 }
 
 export interface Attachment {

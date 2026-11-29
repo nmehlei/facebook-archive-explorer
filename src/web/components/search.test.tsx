@@ -13,7 +13,7 @@ import type { ChatSummary } from "@/lib/types";
 afterEach(cleanup);
 
 const t = translator("en");
-const chat: ChatSummary = { id: 7, title: "Crew", source: "regular", messageCount: 3, firstMs: 0, lastMs: 1, lastPreview: null, isGroup: false, participantCount: 2 };
+const chat: ChatSummary = { id: 7, title: "Crew", source: "regular", messageCount: 3, firstMs: 0, lastMs: 1, lastPreview: null, isGroup: false, participantCount: 2, avatarSeed: "Crew", lastNotice: null };
 
 describe("timeline", () => {
   it("sums days into months and maps a month to its first local moment", () => {

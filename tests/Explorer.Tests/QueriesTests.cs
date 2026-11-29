@@ -68,6 +68,35 @@ public sealed class QueriesTests : IDisposable
     }
 
     [Fact]
+    public void ListChats_GivesEveryPersonOneAvatarSeed_AndTellsNamesakesApart()
+    {
+        var q = Open("me",
+            new Dictionary<string, string[]> { ["Crew"] = ["me", "Ann", "Bob"] },
+            ("Ann", Numbered(1)), ("Crew", Numbered(1)), ("Sam", Numbered(1)), ("Sam", Numbered(1)));
+
+        var chats = q.ListChats(null);
+
+        Assert.Equal("Ann", chats.Single(c => c.Title == "Ann").AvatarSeed); // as in group messages, which only know the name
+        Assert.Equal("chat1", chats.Single(c => c.Title == "Crew").AvatarSeed);
+        Assert.Equal(["chat2", "chat3"], chats.Where(c => c.Title == "Sam").Select(c => c.AvatarSeed).Order());
+        // filtering must not change anyone's picture
+        Assert.Equal(2, q.ListChats("sam").Select(c => c.AvatarSeed).Distinct().Count());
+    }
+
+    [Fact]
+    public void ListChats_PreviewsANoticeAsItsKind_NotAsFacebooksSentence()
+    {
+        var q = Open("me",
+            ("A", [new FakeCapsule.Msg(1, "me", "hello"), new FakeCapsule.Msg(2, "Ann", "Ann hat einen Anhang gesendet.")]),
+            ("B", [new FakeCapsule.Msg(1, "Ann", "Ann sent an attachment."), new FakeCapsule.Msg(2, "me", "thanks")]));
+
+        var chats = q.ListChats(null).ToDictionary(c => c.Title);
+
+        Assert.Equal((null, "attachment"), (chats["A"].LastPreview, chats["A"].LastNotice));
+        Assert.Equal(("thanks", null), (chats["B"].LastPreview, chats["B"].LastNotice));
+    }
+
+    [Fact]
     public void AnEncryptedChatWithATitleOfItsOwn_IsNotTakenForAGroup()
     {
         // the shape of encrypted chats is not confirmed: only the number of people can say "group" there

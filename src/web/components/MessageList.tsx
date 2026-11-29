@@ -6,6 +6,7 @@ import { formatDay, formatDuration, formatTime, rowsOf } from "@/lib/format";
 import type { Key, Translate } from "@/lib/i18n";
 import type { Attachment, Message } from "@/lib/types";
 import { Avatar } from "./Avatar";
+import { hueOf } from "@/lib/avatar";
 
 interface Props {
   t: Translate;
@@ -14,10 +15,12 @@ interface Props {
   loadMedia: (url: string) => Promise<string>;
   onSave?: (url: string, name: string) => void;
   highlight?: number | null;
+  /** A group chat; otherwise told from who speaks in the messages on screen. */
+  group?: boolean;
 }
 
-export function MessageList({ t, locale, messages, loadMedia, onSave, highlight }: Props) {
-  const group = new Set(messages.map((m) => m.sender)).size > 2;
+export function MessageList({ t, locale, messages, loadMedia, onSave, highlight, group: isGroup }: Props) {
+  const group = isGroup || new Set(messages.map((m) => m.sender)).size > 2;
   return (
     <ol className={group ? "messages group" : "messages"}>
       {rowsOf(messages, group).map((row) =>
@@ -31,13 +34,13 @@ export function MessageList({ t, locale, messages, loadMedia, onSave, highlight 
   );
 }
 
-function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight"> & { message: Message; showSender: boolean; marked: boolean }) {
+function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight" | "group"> & { message: Message; showSender: boolean; marked: boolean }) {
   const text = message.text ? emojify(message.text) : "";
   const jumbo = message.attachments.length === 0 && !message.share && !message.unsent && isEmojiOnly(text);
   return (
     <li className={`bubble ${message.mine ? "mine" : "theirs"}${marked ? " marked" : ""}${jumbo ? " jumbo" : ""}`} data-id={message.id}>
-      {showSender && <span className="avatar-slot"><Avatar name={message.sender || "?"} size={28} /></span>}
-      {showSender && <div className="sender">{legacyEmoji(message.sender)}</div>}
+      {showSender && <span className="avatar-slot"><Avatar seed={message.sender} size={28} /></span>}
+      {showSender && <div className="sender" style={{ "--hue": hueOf(message.sender) } as React.CSSProperties}>{legacyEmoji(message.sender)}</div>}
       {message.unsent && <div className="note">{t("unsent")}</div>}
       {message.callSeconds !== null && <div className="note">{t("call", { duration: formatDuration(message.callSeconds) })}</div>}
       {message.notice && message.attachments.length === 0 && !message.share && (

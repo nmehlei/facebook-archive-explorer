@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary } from "@/lib/types";
 import { Avatar } from "./Avatar";
+import { GroupBadge } from "./GroupBadge";
 
 interface Props {
   t: Translate;
@@ -34,15 +35,15 @@ export function ChatList({ t, locale, chats, selected, filter, onFilter, onSelec
       <ul>
         {shown.map((chat) => (
           <li key={chat.id}>
-            <button className={chat.id === selected ? "chat current" : "chat"} onClick={() => onSelect(chat)}>
-              <Avatar name={chat.title || "?"} group={chat.isGroup} />
+            <button className={`chat${chat.isGroup ? " group" : ""}${chat.id === selected ? " current" : ""}`} onClick={() => onSelect(chat)}>
+              <Avatar seed={chat.avatarSeed} group={chat.isGroup} />
               <span className="chat-body">
                 <span className="chat-title">{legacyEmoji(chat.title) || "—"}</span>
                 <span className="chat-date muted">{formatDate(chat.lastMs, locale)}</span>
-                <span className="chat-preview muted">{emojify(chat.lastPreview ?? "")}</span>
-                <span className="chat-kind muted">
-                  {chat.isGroup ? <><span className="badge">{t("groupChat")}</span>{chat.participantCount > 0 && t("people", { count: chat.participantCount })}</> : t("privateChat")}
+                <span className="chat-preview muted">
+                  {chat.lastNotice ? `${chat.lastNotice === "link" ? "🔗" : "📎"} ${t(chat.lastNotice === "link" ? "noticeLink" : "noticeAttachment")}` : emojify(chat.lastPreview ?? "")}
                 </span>
+                {chat.isGroup && <span className="chat-kind"><GroupBadge t={t} chat={chat} /></span>}
               </span>
             </button>
           </li>

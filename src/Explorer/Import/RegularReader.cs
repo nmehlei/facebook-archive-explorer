@@ -7,7 +7,8 @@ namespace FacebookArchive.Import;
 
 /// <summary>
 /// "Download your information" in JSON: …messages/&lt;folder&gt;/&lt;thread&gt;/message_N.json, newest first, with
-/// every string written in broken encoding. Written from public descriptions; not yet checked against a real download.
+/// every string written in broken encoding. Tried with one real download, which had no reactions, videos, GIFs, message types or unsent messages: those
+/// are still read as publicly described.
 /// </summary>
 public static partial class RegularReader
 {

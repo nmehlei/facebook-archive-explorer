@@ -111,7 +111,7 @@ public static class IndexBuilder
         var count = 0;
         var senders = new HashSet<string>(StringComparer.Ordinal);
         long? first = null, last = null;
-        string? preview = null;
+        string? preview = null, previewNotice = null;
         long chatRow;
         using (var insert = db.CreateCommand())
         {
@@ -159,13 +159,18 @@ public static class IndexBuilder
                 count++;
                 first = first is null ? ts : Math.Min(first.Value, ts);
                 last = last is null ? ts : Math.Max(last.Value, ts);
-                preview = text ?? preview;
+                if (text is not null)
+                {
+                    // Facebook's own sentence about a missing file is shown in the app's words, not repeated
+                    previewNotice = Queries.NoticeOf(text, Str(item, "sender") ?? "");
+                    preview = previewNotice is null ? text : null;
+                }
             }
         }
 
         using var update = db.CreateCommand();
         update.Transaction = tx;
-        update.CommandText = "UPDATE chats SET message_count=$n, first_ms=$f, last_ms=$l, last_preview=$p, is_group=$g, participant_count=$pc WHERE rowid=$r";
+        update.CommandText = "UPDATE chats SET message_count=$n, first_ms=$f, last_ms=$l, last_preview=$p, last_notice=$ln, is_group=$g, participant_count=$pc WHERE rowid=$r";
         var people = chat.TryGetProperty("participants", out var list) && list.ValueKind == JsonValueKind.Array
             ? list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList()
             : [];
@@ -175,6 +180,7 @@ public static class IndexBuilder
         update.Parameters.AddWithValue("$f", (object?)first ?? DBNull.Value);
         update.Parameters.AddWithValue("$l", (object?)last ?? DBNull.Value);
         update.Parameters.AddWithValue("$p", preview is null ? DBNull.Value : preview.Length > 120 ? preview[..120] : preview);
+        update.Parameters.AddWithValue("$ln", (object?)previewNotice ?? DBNull.Value);
         update.Parameters.AddWithValue("$r", chatRow);
         update.ExecuteNonQuery();
         tx.Commit();

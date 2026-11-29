@@ -21,6 +21,7 @@ public static class Program
         Keeps your Facebook chats in a capsule folder that needs neither Facebook nor the internet.
 
           import <zip|folder>… --capsule <dir>   Add downloads to the capsule (created if needed).
+          kit <kit.zip> --capsule <dir>        Keep the program itself in the capsule (needs SHA256SUMS beside it).
           check <capsule>                        Verify every file against its checksum.
           export <capsule> <target>              Write a verified copy, e.g. to a second disk.
           reread <capsule>                       Read the kept downloads again (after an update).

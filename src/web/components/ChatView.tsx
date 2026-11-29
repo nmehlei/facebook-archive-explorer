@@ -8,6 +8,7 @@ import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { DateField } from "./DateField";
+import { GroupBadge } from "./GroupBadge";
 import { MediaGallery } from "./MediaGallery";
 import { MessageList } from "./MessageList";
 import { Timeline } from "./Timeline";
@@ -164,15 +165,15 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
   }
 
   return (
-    <section className="chatview">
+    <section className={chat.isGroup ? "chatview group" : "chatview"}>
       <header className="chathead">
         <button className="link back" onClick={onBack}>← {t("back")}</button>
-        <Avatar name={chat.title || "?"} group={chat.isGroup} size={40} />
+        <Avatar seed={chat.avatarSeed} group={chat.isGroup} size={40} />
         <div className="chathead-text">
           <h2>{legacyEmoji(chat.title) || "—"}</h2>
-          <span className="muted">
-            {chat.isGroup ? t("groupChat") + (chat.participantCount > 0 ? " · " + t("people", { count: chat.participantCount }) : "") : t("privateChat")}
-            {" · "}{t("messageCount", { count: chat.messageCount })}
+          <span className="chathead-kind muted">
+            {chat.isGroup ? <GroupBadge t={t} chat={chat} /> : <span>{t("privateChat")}</span>}
+            <span>{t("messageCount", { count: chat.messageCount })}</span>
           </span>
         </div>
       </header>
@@ -200,7 +201,7 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
       >
         {more.before && <button className="button secondary more" onClick={() => void loadEarlier()}>{t("loadEarlier")}</button>}
         {loaded && items.length === 0 && <p className="muted">{t("emptyChat")}</p>}
-        <MessageList t={t} locale={locale} messages={items} loadMedia={api.media} onSave={api.save} highlight={highlight} />
+        <MessageList t={t} locale={locale} group={chat.isGroup} messages={items} loadMedia={api.media} onSave={api.save} highlight={highlight} />
         {more.after && <button className="button secondary more" onClick={() => void loadLater()}>{t("loadLater")}</button>}
       </div>
     </section>

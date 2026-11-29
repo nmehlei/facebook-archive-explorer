@@ -13,6 +13,8 @@ public sealed record ImportRequest(string[]? Paths);
 
 public sealed record ExportRequest(string? Target);
 
+public sealed record KitRequest(string? Path);
+
 internal static class Api
 {
     public static void Map(IEndpointRouteBuilder app, AppState state, AppPaths paths, UiFiles ui)
@@ -28,6 +30,8 @@ internal static class Api
             StatusCodes.Status202Accepted));
 
         app.MapPost("/api/export", (ExportRequest body) => Run(() => state.StartExport(Required(body.Target)), StatusCodes.Status202Accepted));
+
+        app.MapPost("/api/kit", (KitRequest body) => Run(() => state.StartKit(Required(body.Path)), StatusCodes.Status202Accepted));
 
         app.MapPost("/api/check", () => Run(state.StartCheck, StatusCodes.Status202Accepted));
 

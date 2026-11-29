@@ -7,7 +7,7 @@ namespace FacebookArchive.Index;
 /// <summary>A message id that is not (any more) in this chat, e.g. because the capsule changed since the page was loaded.</summary>
 public sealed class CursorGoneException() : Exception("that message is not in this chat any more");
 
-public sealed record ChatSummary(long Id, string Title, string Source, int MessageCount, long? FirstMs, long? LastMs, string? LastPreview, bool IsGroup = false, int ParticipantCount = 0);
+public sealed record ChatSummary(long Id, string Title, string Source, int MessageCount, long? FirstMs, long? LastMs, string? LastPreview, bool IsGroup = false, int ParticipantCount = 0, string AvatarSeed = "", string? LastNotice = null);
 
 public sealed record ShareDto(string? Link, string? Text);
 
@@ -45,7 +45,14 @@ public sealed class Queries(SqliteConnection connection, string? owner)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT rowid, title, source, message_count, first_ms, last_ms, last_preview, is_group, participant_count FROM chats
+            SELECT rowid, title, source, message_count, first_ms, last_ms, last_preview, is_group, participant_count,
+                -- a person's picture comes from the name, the only thing group messages know too; groups, and
+                -- private chats that share a name, from the chat's own id
+                CASE WHEN is_group = 1 OR title = ''
+                          OR (SELECT COUNT(*) FROM chats d WHERE d.is_group = 0 AND d.title = c.title) > 1
+                     THEN id ELSE title END,
+                last_notice
+            FROM chats c
             WHERE $f = '' OR instr(title_folded, $f) > 0
             ORDER BY last_ms IS NULL, last_ms DESC, rowid
             """;
@@ -55,7 +62,7 @@ public sealed class Queries(SqliteConnection connection, string? owner)
         while (r.Read())
         {
             chats.Add(new(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt32(3),
-                r.IsDBNull(4) ? null : r.GetInt64(4), r.IsDBNull(5) ? null : r.GetInt64(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetInt32(7) != 0, r.GetInt32(8)));
+                r.IsDBNull(4) ? null : r.GetInt64(4), r.IsDBNull(5) ? null : r.GetInt64(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetInt32(7) != 0, r.GetInt32(8), r.GetString(9), r.IsDBNull(10) ? null : r.GetString(10)));
         }
         return chats;
     }
