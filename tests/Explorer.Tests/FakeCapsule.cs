@@ -7,7 +7,11 @@ internal static class FakeCapsule
 {
     public sealed record Msg(long Ts, string Sender, string? Text, object[]? Attachments = null);
 
-    public static void Write(string root, int generation, string? owner, params (string Title, Msg[] Messages)[] chats)
+    public static void Write(string root, int generation, string? owner, params (string Title, Msg[] Messages)[] chats) =>
+        Write(root, generation, owner, null, chats);
+
+    /// <param name="participants">By chat title; chats without an entry have none listed.</param>
+    public static void Write(string root, int generation, string? owner, Dictionary<string, string[]>? participants, params (string Title, Msg[] Messages)[] chats)
     {
         Directory.CreateDirectory(Path.Combine(root, "data", "chats"));
         File.WriteAllText(Path.Combine(root, "capsule.json"),
@@ -24,6 +28,10 @@ internal static class FakeCapsule
                 w.WriteString("source", "regular");
                 w.WriteString("title", chats[i].Title);
                 w.WriteStartArray("participants");
+                foreach (var name in participants?.GetValueOrDefault(chats[i].Title) ?? [])
+                {
+                    w.WriteStringValue(name);
+                }
                 w.WriteEndArray();
                 w.WriteStartArray("messages");
                 foreach (var m in chats[i].Messages)

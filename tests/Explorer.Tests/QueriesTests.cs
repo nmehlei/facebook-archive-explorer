@@ -18,9 +18,11 @@ public sealed class QueriesTests : IDisposable
         _dir.Dispose();
     }
 
-    private Queries Open(string? owner, params (string Title, FakeCapsule.Msg[] Messages)[] chats)
+    private Queries Open(string? owner, params (string Title, FakeCapsule.Msg[] Messages)[] chats) => Open(owner, null, chats);
+
+    private Queries Open(string? owner, Dictionary<string, string[]>? participants, params (string Title, FakeCapsule.Msg[] Messages)[] chats)
     {
-        FakeCapsule.Write(_dir["c"], 1, owner, chats);
+        FakeCapsule.Write(_dir["c"], 1, owner, participants, chats);
         var path = IndexBuilder.EnsureCurrent(CapsuleReader.Snapshot(_dir["c"]), _dir["cache"]);
         var c = new SqliteConnection($"Data Source={path};Mode=ReadOnly;Pooling=False");
         c.Open();
@@ -39,6 +41,59 @@ public sealed class QueriesTests : IDisposable
         Assert.Equal(2, q.ListChats(null).Count);
         Assert.Equal(["Café Runde"], q.ListChats("cafe").Select(c => c.Title));
         Assert.Empty(q.ListChats("%"));
+    }
+
+    [Fact]
+    public void ListChats_TellsPrivateFromGroupChats()
+    {
+        var threeSenders = new[] { new FakeCapsule.Msg(1, "me", "a"), new FakeCapsule.Msg(2, "Ann", "b"), new FakeCapsule.Msg(3, "Bob", "c") };
+        var q = Open("me",
+            new Dictionary<string, string[]>
+            {
+                ["Ann"] = ["me", "Ann"],
+                ["Crew"] = ["me", "Ann", "Bob"],
+                ["Renamed"] = ["me", "Ann"],     // two people, but a title of its own: a group the others left
+                ["Bob"] = ["me", "Bob"],         // two listed, three spoke: members have left
+            },
+            ("Ann", Numbered(2)), ("Crew", Numbered(2)), ("Renamed", Numbered(2)), ("Bob", threeSenders), ("Unlisted", Numbered(2)));
+
+        var chats = q.ListChats(null).ToDictionary(c => c.Title);
+
+        Assert.False(chats["Ann"].IsGroup);
+        Assert.True(chats["Crew"].IsGroup);
+        Assert.Equal(3, chats["Crew"].ParticipantCount);
+        Assert.True(chats["Renamed"].IsGroup);
+        Assert.True(chats["Bob"].IsGroup);
+        Assert.False(chats["Unlisted"].IsGroup); // nothing known: not claimed to be a group
+    }
+
+    [Fact]
+    public void AnEncryptedChatWithATitleOfItsOwn_IsNotTakenForAGroup()
+    {
+        // the shape of encrypted chats is not confirmed: only the number of people can say "group" there
+        Assert.False(IndexBuilder.IsGroup("Some title", ["me", "Ann"], 2, "e2ee"));
+        Assert.True(IndexBuilder.IsGroup("Some title", ["me", "Ann", "Bob"], 3, "e2ee"));
+        Assert.True(IndexBuilder.IsGroup("Some title", ["me", "Ann"], 2, "regular"));
+    }
+
+    [Fact]
+    public void Messages_MarkTheNoticesFacebookWritesForAttachmentsAndLinks()
+    {
+        var q = Open("me", ("A", [
+            new FakeCapsule.Msg(1, "me", "Du hast einen Anhang gesendet."),
+            new FakeCapsule.Msg(2, "Ann", "Ann hat einen Anhang gesendet."),
+            new FakeCapsule.Msg(3, "Ann", "Ann hat einen Link gesendet."),
+            new FakeCapsule.Msg(4, "Ann", "Ann sent an attachment."),
+            new FakeCapsule.Msg(5, "Ann", "Ich sage: Du hast einen Anhang gesendet. Danke"),
+            new FakeCapsule.Msg(6, "Bob", "Ann hat einen Anhang gesendet."), // not about the sender: ordinary text
+        ]));
+
+        var items = q.Messages(q.ListChats(null).Single().Id, null, null, null, null).Items;
+
+        Assert.Equal(["attachment", "attachment", "link", "attachment", null, null], items.Select(m => m.Notice));
+        Assert.Null(items[0].Text); // the notice replaces the text instead of repeating it
+        Assert.NotNull(items[4].Text);
+        Assert.NotNull(items[5].Text);
     }
 
     [Fact]

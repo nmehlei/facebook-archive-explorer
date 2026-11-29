@@ -116,6 +116,9 @@ test("read the chats: list, search, timeline and a photo", async ({ page }) => {
   await expect(page.locator(".att.picture, .att.sticker").first()).toBeVisible(); // the photo, shown from the capsule
   await expect(page.locator(".timeline button").first()).toBeVisible();
   await page.screenshot({ path: "test-results/viewer-chat.png", fullPage: true });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.screenshot({ path: "test-results/viewer-chat-dark.png", fullPage: true });
+  await page.emulateMedia({ colorScheme: "light" });
 
   await page.getByRole("tab", { name: "Search" }).click();
   await page.getByRole("searchbox", { name: "Search all chats" }).fill("meer");

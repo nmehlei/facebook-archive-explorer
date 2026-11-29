@@ -7,7 +7,7 @@ namespace FacebookArchive.Index;
 /// <summary>A message id that is not (any more) in this chat, e.g. because the capsule changed since the page was loaded.</summary>
 public sealed class CursorGoneException() : Exception("that message is not in this chat any more");
 
-public sealed record ChatSummary(long Id, string Title, string Source, int MessageCount, long? FirstMs, long? LastMs, string? LastPreview);
+public sealed record ChatSummary(long Id, string Title, string Source, int MessageCount, long? FirstMs, long? LastMs, string? LastPreview, bool IsGroup = false, int ParticipantCount = 0);
 
 public sealed record ShareDto(string? Link, string? Text);
 
@@ -18,7 +18,8 @@ public sealed record AttachmentDto(string Kind, string Ref, string? Url, long By
 
 public sealed record MessageDto(
     long Id, long Ts, string Sender, bool Mine, string? Text, string? Type, bool Unsent, int? CallSeconds,
-    ShareDto? Share, IReadOnlyList<ReactionDto> Reactions, IReadOnlyList<AttachmentDto> Attachments);
+    ShareDto? Share, IReadOnlyList<ReactionDto> Reactions, IReadOnlyList<AttachmentDto> Attachments,
+    string? Notice = null);
 
 public sealed record Page<T>(IReadOnlyList<T> Items, bool HasMoreBefore, bool HasMoreAfter);
 
@@ -44,7 +45,7 @@ public sealed class Queries(SqliteConnection connection, string? owner)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText = """
-            SELECT rowid, title, source, message_count, first_ms, last_ms, last_preview FROM chats
+            SELECT rowid, title, source, message_count, first_ms, last_ms, last_preview, is_group, participant_count FROM chats
             WHERE $f = '' OR instr(title_folded, $f) > 0
             ORDER BY last_ms IS NULL, last_ms DESC, rowid
             """;
@@ -54,7 +55,7 @@ public sealed class Queries(SqliteConnection connection, string? owner)
         while (r.Read())
         {
             chats.Add(new(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt32(3),
-                r.IsDBNull(4) ? null : r.GetInt64(4), r.IsDBNull(5) ? null : r.GetInt64(5), r.IsDBNull(6) ? null : r.GetString(6)));
+                r.IsDBNull(4) ? null : r.GetInt64(4), r.IsDBNull(5) ? null : r.GetInt64(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetInt32(7) != 0, r.GetInt32(8)));
         }
         return chats;
     }
@@ -146,11 +147,48 @@ public sealed class Queries(SqliteConnection connection, string? owner)
         var share = !r.IsDBNull(7) || !r.IsDBNull(8)
             ? new ShareDto(r.IsDBNull(7) ? null : r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8))
             : null;
+        var text = r.IsDBNull(3) ? null : r.GetString(3);
+        var notice = NoticeOf(text, sender);
         return new(r.GetInt64(0), r.GetInt64(1), sender, owner is not null && sender == owner,
-            r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.GetInt32(5) != 0,
+            notice is null ? text : null, r.IsDBNull(4) ? null : r.GetString(4), r.GetInt32(5) != 0,
             r.IsDBNull(6) ? null : r.GetInt32(6), share,
             r.IsDBNull(9) ? [] : ParseReactions(r.GetString(9)),
-            r.IsDBNull(10) ? [] : ParseAttachments(r.GetString(10)));
+            r.IsDBNull(10) ? [] : ParseAttachments(r.GetString(10)), notice);
+    }
+
+    /// <summary>
+    /// Facebook writes "You sent an attachment." into messages whose file it did not keep. The wording is the
+    /// download's language and says who sent it, so it counts only when it is about the message's own sender.
+    /// </summary>
+    internal static string? NoticeOf(string? text, string sender)
+    {
+        if (text is null || text.Length > sender.Length + 40)
+        {
+            return null;
+        }
+        foreach (var (who, kind, phrases) in new[]
+        {
+            ("Du hast ", "attachment", new[] { "einen Anhang gesendet." }),
+            ("You sent ", "attachment", new[] { "an attachment." }),
+            ("Du hast ", "link", new[] { "einen Link gesendet.", "einen Link geteilt." }),
+            ("You sent ", "link", new[] { "a link." }),
+        })
+        {
+            if (text.StartsWith(who, StringComparison.Ordinal) && phrases.Any(p => text == who + p))
+            {
+                return kind;
+            }
+        }
+        if (sender.Length > 0 && text.StartsWith(sender + " ", StringComparison.Ordinal))
+        {
+            return text[(sender.Length + 1)..] switch
+            {
+                "hat einen Anhang gesendet." or "sent an attachment." => "attachment",
+                "hat einen Link gesendet." or "hat einen Link geteilt." or "sent a link." => "link",
+                _ => null,
+            };
+        }
+        return null;
     }
 
     private static IReadOnlyList<ReactionDto> ParseReactions(string json)

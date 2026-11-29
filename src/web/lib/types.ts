@@ -70,6 +70,8 @@ export interface ChatSummary {
   firstMs: number | null;
   lastMs: number | null;
   lastPreview: string | null;
+  isGroup: boolean;
+  participantCount: number;
 }
 
 export interface Attachment {
@@ -92,6 +94,8 @@ export interface Message {
   share: { link: string | null; text: string | null } | null;
   reactions: { actor: string; emoji: string }[];
   attachments: Attachment[];
+  /** Facebook's own words for a file or link it did not keep; the text is left out then. */
+  notice: "attachment" | "link" | null;
 }
 
 export interface Page<T> {

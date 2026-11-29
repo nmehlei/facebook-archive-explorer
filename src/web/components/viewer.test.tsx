@@ -12,7 +12,7 @@ const t = translator("en");
 const day = (d: number, h = 12) => new Date(2024, 0, d, h, 0, 0).getTime();
 
 function msg(id: number, ts: number, sender: string, patch: Partial<Message> = {}): Message {
-  return { id, ts, sender, mine: sender === "Me", text: `text ${id}`, type: null, unsent: false, callSeconds: null, share: null, reactions: [], attachments: [], ...patch };
+  return { id, ts, sender, mine: sender === "Me", text: `text ${id}`, type: null, unsent: false, callSeconds: null, share: null, reactions: [], attachments: [], notice: null, ...patch };
 }
 
 function list(items: Message[], loadMedia = vi.fn(() => Promise.resolve("blob:x"))) {
@@ -71,7 +71,7 @@ describe("message list", () => {
 });
 
 const chat = (id: number, title: string): ChatSummary => ({
-  id, title, source: "regular", messageCount: 3, firstMs: day(1), lastMs: day(2), lastPreview: "hello",
+  id, title, source: "regular", messageCount: 3, firstMs: day(1), lastMs: day(2), lastPreview: "hello", isGroup: false, participantCount: 2,
 });
 
 describe("chat list", () => {
@@ -85,6 +85,64 @@ describe("chat list", () => {
 
     expect(onFilter).toHaveBeenCalledWith("fam");
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
+  });
+});
+
+describe("notices", () => {
+  it("shows a file that Facebook did not keep as a card, not as ordinary text", () => {
+    const { container } = list([msg(1, day(1), "Ann", { text: null, notice: "attachment" })]);
+
+    const card = container.querySelector(".notice");
+    expect(card?.textContent).toContain(t("noticeAttachment"));
+    expect(card?.textContent).toContain(t("noticeGone"));
+  });
+
+  it("shows no card when the attachment itself is there", () => {
+    const { container } = list([msg(1, day(1), "Ann", { text: null, notice: "attachment", attachments: [photo("/media/ab/x.jpg")] })]);
+
+    expect(container.querySelector(".notice")).toBeNull();
+    expect(container.querySelector(".att")).not.toBeNull();
+  });
+
+  it("shows no card when the shared link is there", () => {
+    const { container } = list([msg(1, day(1), "Ann", { text: null, notice: "link", share: { link: "https://example.invalid/p", text: null } })]);
+
+    expect(container.querySelector(".notice")).toBeNull();
+    expect(screen.getByText("https://example.invalid/p")).toBeTruthy();
+  });
+});
+
+describe("chat kinds", () => {
+  const chats = [
+    { ...chat(1, "Ann"), isGroup: false },
+    { ...chat(2, "Crew"), isGroup: true, participantCount: 5 },
+  ];
+  const show = () => render(<ChatList t={t} locale="en" chats={chats} selected={null} filter="" onFilter={vi.fn()} onSelect={vi.fn()} />);
+
+  it("marks groups and tells how many people are in them", () => {
+    show();
+
+    expect(screen.getByText(t("people", { count: 5 }))).toBeTruthy();
+    expect(screen.getAllByText(t("groupChat"))).toHaveLength(1);
+  });
+
+  it("filters by private chats and groups", () => {
+    show();
+
+    fireEvent.click(screen.getByRole("tab", { name: t("filterGroups") }));
+    expect(screen.queryByText("Ann")).toBeNull();
+    expect(screen.getByText("Crew")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: t("filterPrivate") }));
+    expect(screen.getByText("Ann")).toBeTruthy();
+    expect(screen.queryByText("Crew")).toBeNull();
+  });
+
+  it("gives every chat an avatar with initials", () => {
+    const { container } = show();
+
+    expect(container.querySelectorAll(".avatar")).toHaveLength(2);
+    expect(container.querySelector(".avatar")?.textContent).toBe("A");
   });
 });
 

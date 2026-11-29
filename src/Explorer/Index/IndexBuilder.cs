@@ -109,6 +109,7 @@ public static class IndexBuilder
         var title = Str(chat, "title") ?? "";
         var messages = chat.TryGetProperty("messages", out var m) && m.ValueKind == JsonValueKind.Array ? m : default;
         var count = 0;
+        var senders = new HashSet<string>(StringComparer.Ordinal);
         long? first = null, last = null;
         string? preview = null;
         long chatRow;
@@ -137,6 +138,7 @@ public static class IndexBuilder
         {
             foreach (var item in messages.EnumerateArray())
             {
+                senders.Add(Str(item, "sender") ?? "");
                 var ts = item.TryGetProperty("timestampMs", out var t) && t.TryGetInt64(out var v) ? v : 0;
                 var text = Str(item, "text");
                 var attachments = item.TryGetProperty("attachments", out var a) && a.ValueKind == JsonValueKind.Array && a.GetArrayLength() > 0 ? a : (JsonElement?)null;
@@ -163,7 +165,12 @@ public static class IndexBuilder
 
         using var update = db.CreateCommand();
         update.Transaction = tx;
-        update.CommandText = "UPDATE chats SET message_count=$n, first_ms=$f, last_ms=$l, last_preview=$p WHERE rowid=$r";
+        update.CommandText = "UPDATE chats SET message_count=$n, first_ms=$f, last_ms=$l, last_preview=$p, is_group=$g, participant_count=$pc WHERE rowid=$r";
+        var people = chat.TryGetProperty("participants", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList()
+            : [];
+        update.Parameters.AddWithValue("$g", IsGroup(title, people, senders.Count, Str(chat, "source") ?? "regular") ? 1 : 0);
+        update.Parameters.AddWithValue("$pc", people.Count);
         update.Parameters.AddWithValue("$n", count);
         update.Parameters.AddWithValue("$f", (object?)first ?? DBNull.Value);
         update.Parameters.AddWithValue("$l", (object?)last ?? DBNull.Value);
@@ -172,6 +179,14 @@ public static class IndexBuilder
         update.ExecuteNonQuery();
         tx.Commit();
     }
+
+    /// <summary>
+    /// More than two people, or more than two who spoke (others have left), or a title that is not the other person's
+    /// name (a group renamed, with everyone else gone; known for regular downloads only). With nobody listed, only the speakers can tell.
+    /// </summary>
+    internal static bool IsGroup(string title, IReadOnlyList<string> participants, int senders, string source) =>
+        participants.Count > 2 || senders > 2
+        || (source == "regular" && participants.Count == 2 && !participants.Contains(title, StringComparer.Ordinal));
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

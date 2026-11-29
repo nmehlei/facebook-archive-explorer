@@ -124,6 +124,17 @@ const en = {
   whoAmI: "Which one are you?",
   whoAmIText: "The download does not say who you are. Choose your name so your messages show on the right.",
   timeline: "Timeline",
+  filterAll: "All",
+  filterPrivate: "Private",
+  filterGroups: "Groups",
+  chatKind: "Type of chat",
+  privateChat: "Private chat",
+  groupChat: "Group chat",
+  people: "{count} people",
+  noticeAttachment: "Attachment",
+  noticeLink: "Shared link",
+  noticeGone: "Facebook did not include the file in the download.",
+  noChatsOfKind: "No chats of this kind.",
 };
 
 export type Key = keyof typeof en;
@@ -254,6 +265,17 @@ const de: Record<Key, string> = {
   whoAmI: "Wer bist du?",
   whoAmIText: "Der Download sagt nicht, wer du bist. Wähle deinen Namen, damit deine Nachrichten rechts stehen.",
   timeline: "Zeitleiste",
+  filterAll: "Alle",
+  filterPrivate: "Privat",
+  filterGroups: "Gruppen",
+  chatKind: "Art des Chats",
+  privateChat: "Privater Chat",
+  groupChat: "Gruppenchat",
+  people: "{count} Personen",
+  noticeAttachment: "Anhang",
+  noticeLink: "Geteilter Link",
+  noticeGone: "Facebook hat die Datei nicht in den Download gelegt.",
+  noChatsOfKind: "Keine Chats dieser Art.",
 };
 
 export const messages = { en, de };

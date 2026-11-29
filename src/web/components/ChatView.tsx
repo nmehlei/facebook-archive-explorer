@@ -5,6 +5,7 @@ import type { Client } from "@/lib/api";
 import { localDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
+import { Avatar } from "./Avatar";
 import { MediaGallery } from "./MediaGallery";
 import { MessageList } from "./MessageList";
 import { Timeline } from "./Timeline";
@@ -162,8 +163,14 @@ export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
     <section className="chatview">
       <header className="chathead">
         <button className="link back" onClick={onBack}>← {t("back")}</button>
-        <h2>{chat.title || "—"}</h2>
-        <span className="muted">{t("messageCount", { count: chat.messageCount })}</span>
+        <Avatar name={chat.title || "?"} group={chat.isGroup} size={40} />
+        <div className="chathead-text">
+          <h2>{chat.title || "—"}</h2>
+          <span className="muted">
+            {chat.isGroup ? t("groupChat") + (chat.participantCount > 0 ? " · " + t("people", { count: chat.participantCount }) : "") : t("privateChat")}
+            {" · "}{t("messageCount", { count: chat.messageCount })}
+          </span>
+        </div>
       </header>
       <div className="tools">
         <form onSubmit={(e) => { e.preventDefault(); void search(); }}>

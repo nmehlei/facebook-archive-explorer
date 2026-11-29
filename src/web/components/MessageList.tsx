@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatDay, formatDuration, formatTime, rowsOf } from "@/lib/format";
 import type { Key, Translate } from "@/lib/i18n";
 import type { Attachment, Message } from "@/lib/types";
+import { Avatar } from "./Avatar";
 
 interface Props {
   t: Translate;
@@ -17,7 +18,7 @@ interface Props {
 export function MessageList({ t, locale, messages, loadMedia, onSave, highlight }: Props) {
   const group = new Set(messages.map((m) => m.sender)).size > 2;
   return (
-    <ol className="messages">
+    <ol className={group ? "messages group" : "messages"}>
       {rowsOf(messages, group).map((row) =>
         row.kind === "day" ? (
           <li key={row.key} className="day"><span>{formatDay(row.ts, locale)}</span></li>
@@ -32,15 +33,25 @@ export function MessageList({ t, locale, messages, loadMedia, onSave, highlight 
 function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight"> & { message: Message; showSender: boolean; marked: boolean }) {
   return (
     <li className={`bubble ${message.mine ? "mine" : "theirs"}${marked ? " marked" : ""}`} data-id={message.id}>
+      {showSender && <span className="avatar-slot"><Avatar name={message.sender || "?"} size={28} /></span>}
       {showSender && <div className="sender">{message.sender}</div>}
       {message.unsent && <div className="note">{t("unsent")}</div>}
       {message.callSeconds !== null && <div className="note">{t("call", { duration: formatDuration(message.callSeconds) })}</div>}
+      {message.notice && message.attachments.length === 0 && !message.share && (
+        <div className="notice">
+          <span className="notice-icon" aria-hidden="true">{message.notice === "link" ? "🔗" : "📎"}</span>
+          <div>
+            <div className="notice-title">{t(message.notice === "link" ? "noticeLink" : "noticeAttachment")}</div>
+            <div className="muted">{t("noticeGone")}</div>
+          </div>
+        </div>
+      )}
       {message.attachments.map((attachment, i) => (
         <AttachmentView key={i} t={t} attachment={attachment} loadMedia={loadMedia} onSave={onSave} />
       ))}
       {message.share && (
         <div className="share">
-          <div className="muted">{t("sharedLink")}</div>
+          <div className="muted">🔗 {t("sharedLink")}</div>
           {message.share.link && <div className="path">{message.share.link}</div>}
           {message.share.text && <div>{message.share.text}</div>}
         </div>
