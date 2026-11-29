@@ -41,6 +41,19 @@ public sealed class ImporterTests : IDisposable
         .ToDictionary(f => Path.GetRelativePath(_store.Root, f), Checksums.HashFile);
 
     [Fact]
+    public void TheSameDownloadTwiceInOneImport_IsKeptAndCountedOnce()
+    {
+        var zip = Basic();
+        var copy = _dir["a (1).zip"];
+        File.Copy(zip, copy);
+
+        var report = Import(zip, copy).Report;
+
+        Assert.Single(Directory.GetFiles(In("originals"), "*", SearchOption.AllDirectories));
+        Assert.Equal(report.Messages, Assert.Single(report.Imports).Messages);
+    }
+
+    [Fact]
     public void Import_KeepsOriginalByteForByte()
     {
         var zip = Basic();

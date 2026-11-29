@@ -25,6 +25,7 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
         var inputs = paths
             .Select((path, index) => Inspect(path, index + 1))
             .Where(input => !input.Files.All(f => known.Contains(f.Sha256)))
+            .DistinctBy(ContentOf) // "file.zip" and "file (1).zip": keeping both would only waste space
             .ToList();
         if (inputs.Count == 0)
         {
@@ -100,6 +101,11 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
             : new(0, 0, new Dictionary<int, int>(), null, null, 0, 0, 0, 0, 0, 0,
                 new Dictionary<string, int>(), new Dictionary<string, int>(), 0, 0, []);
     }
+
+    /// <summary>What an input holds. A ZIP's own name does not matter; the paths inside a folder do.</summary>
+    private static string ContentOf(Input input) => string.Join('\n', input.Files
+        .Select(f => input.IsZip ? f.Sha256 : $"{f.Relative}\0{f.Sha256}")
+        .Order(StringComparer.Ordinal));
 
     /// <summary>Checks one input completely before anything is written.</summary>
     private Input Inspect(string path, int number)
