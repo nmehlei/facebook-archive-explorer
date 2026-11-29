@@ -247,7 +247,6 @@ export default function Page() {
               {!meKnown && shown !== "guide" && <MePicker api={api} t={t} onDone={() => setMeVersion((v) => v + 1)} />}
               {shown === "search" && (
                 <div className="stagepad">
-                  <button className="link back" onClick={() => setTab("chats")}>← {t("tabChats")}</button>
                   <SearchPanel api={api} t={t} locale={dates} language={locale} onOpen={(hit) => void openHit(hit)} />
                 </div>
               )}
@@ -258,7 +257,6 @@ export default function Page() {
               ))}
               {shown === "guide" && (
                 <div className="stagepad">
-                  <button className="link back" onClick={() => setTab("chats")}>← {t("tabChats")}</button>
                   {guide}
                 </div>
               )}
