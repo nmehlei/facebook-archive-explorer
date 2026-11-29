@@ -100,6 +100,14 @@ dotnet run --project src/DemoArchive -- ./demo-download     # invented downloads
 dotnet publish src/Explorer -c Release -r osx-arm64 -o artifacts/osx-arm64   # Intel Mac: osx-x64
 ```
 
+## Releases and versions
+
+Every merge to `main` that changes the program is released automatically: [GitVersion](https://gitversion.net)
+(5.x, mainline mode, `GitVersion.yml`) picks the number, and the builds for macOS, Windows and Linux are attached to the
+[release](https://github.com/nmehlei/facebook-archive-explorer/releases) with `SHA256SUMS`, a signature and build
+attestations. A commit message containing `+semver: minor` or `+semver: major` raises the number accordingly. See
+[CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 [MIT](LICENSE)
