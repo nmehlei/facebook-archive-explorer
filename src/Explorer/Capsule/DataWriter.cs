@@ -27,7 +27,7 @@ public sealed record ImportReport(
 internal static class DataWriter
 {
     public static ImportReport Write(
-        string directory, int generation, string? owner, IReadOnlyList<MergedChat> chats, ImportCounts counts, IReadOnlyList<ImportSummary> imports)
+        string directory, int generation, string? owner, string? ownerPicture, IReadOnlyList<MergedChat> chats, ImportCounts counts, IReadOnlyList<ImportSummary> imports)
     {
         CapsuleStore.CreatePrivateDirectory(Path.Combine(directory, "chats"));
         var index = new List<object>();
@@ -49,7 +49,7 @@ internal static class DataWriter
             });
         }
         Save(Path.Combine(directory, "index.json"),
-            new { FormatVersion = CapsuleStore.FormatVersion, Generation = generation, Owner = owner, Chats = index });
+            new { FormatVersion = CapsuleStore.FormatVersion, Generation = generation, Owner = owner, OwnerPicture = ownerPicture, Chats = index });
 
         var messages = chats.SelectMany(c => c.Messages).ToList();
         var attachments = messages.SelectMany(m => m.Attachments).ToList();

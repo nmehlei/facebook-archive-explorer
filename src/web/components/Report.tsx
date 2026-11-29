@@ -1,17 +1,17 @@
+import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ImportReport } from "@/lib/types";
 
-const day = (value: string | null) => value?.slice(0, 10) ?? "–";
-
-export function Report({ t, report }: { t: Translate; report: ImportReport }) {
+export function Report({ t, locale, report }: { t: Translate; locale: string; report: ImportReport }) {
+  const day = (value: string | null) => (value === null ? "–" : formatDate(Date.parse(value), locale));
   const years = Object.entries(report.messagesPerYear).sort(([a], [b]) => a.localeCompare(b));
   const most = Math.max(1, ...years.map(([, count]) => count));
   return (
     <div className="report">
       <dl>
-        <div><dt>{t("chats")}</dt><dd>{report.chats.toLocaleString()}</dd></div>
-        <div><dt>{t("messages")}</dt><dd>{report.messages.toLocaleString()}</dd></div>
-        <div><dt>{t("attachments")}</dt><dd>{report.attachments.toLocaleString()}</dd></div>
+        <div><dt>{t("chats")}</dt><dd>{report.chats.toLocaleString(locale)}</dd></div>
+        <div><dt>{t("messages")}</dt><dd>{report.messages.toLocaleString(locale)}</dd></div>
+        <div><dt>{t("attachments")}</dt><dd>{report.attachments.toLocaleString(locale)}</dd></div>
         <div><dt>{t("period")}</dt><dd>{day(report.first)} – {day(report.last)}</dd></div>
       </dl>
       {years.length > 0 && (
@@ -21,7 +21,7 @@ export function Report({ t, report }: { t: Translate; report: ImportReport }) {
               <tr key={year}>
                 <th scope="row">{year}</th>
                 <td className="bar"><span style={{ width: `${(count / most) * 100}%` }} /></td>
-                <td className="count">{count.toLocaleString()}</td>
+                <td className="count">{count.toLocaleString(locale)}</td>
               </tr>
             ))}
           </tbody>
@@ -33,7 +33,7 @@ export function Report({ t, report }: { t: Translate; report: ImportReport }) {
           <ul className="downloads">
             {report.imports.map((download) => (
               <li key={download.id}>
-                {t(`kind_${download.kind}`)}: {day(download.first)} – {day(download.last)}, {download.messages.toLocaleString()} {t("messages")}
+                {t(`kind_${download.kind}`)}: {day(download.first)} – {day(download.last)}, {download.messages.toLocaleString(locale)} {t("messages")}
               </li>
             ))}
           </ul>

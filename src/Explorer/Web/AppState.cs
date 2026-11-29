@@ -159,6 +159,13 @@ public sealed class AppState(AppPaths paths, string? capsule, Func<string, long>
         }
     }
 
+    /// <summary>Who "me" is, with the owner and owner's picture as the capsule has them.</summary>
+    public (string? Name, string? Picture, string? Owner) Me()
+    {
+        var snapshot = Snapshot();
+        return (snapshot.Owner ?? Settings.ReadMe(paths, snapshot.CapsuleId), snapshot.OwnerPicture, snapshot.Owner);
+    }
+
     public void SetMe(string name) => Settings.RememberMe(paths, Snapshot().CapsuleId, name);
 
     /// <summary>The media folder of the chosen capsule (read-only use).</summary>

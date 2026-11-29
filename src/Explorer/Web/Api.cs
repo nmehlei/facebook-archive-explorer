@@ -31,6 +31,18 @@ internal static class Api
 
         app.MapPost("/api/check", () => Run(state.StartCheck, StatusCodes.Status202Accepted));
 
+        app.MapGet("/api/preferences", () => Results.Json(Settings.ReadPreferences(paths)));
+
+        app.MapPut("/api/preferences", (Preferences body) =>
+        {
+            if (!body.Valid)
+            {
+                return Results.Json(new { error = "unknown setting" }, statusCode: StatusCodes.Status400BadRequest);
+            }
+            Settings.RememberPreferences(paths, body);
+            return Results.Json(new { ok = true });
+        });
+
         ViewerApi.Map(app, state);
 
         app.MapGet("/api/browse", (string? dir) => Browse(dir, paths));

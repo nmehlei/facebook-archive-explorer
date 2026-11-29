@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { dateLocale, type DatePreference } from "@/lib/dates";
+import { formatDate } from "@/lib/format";
+import type { Locale, Translate } from "@/lib/i18n";
+import type { Preferences } from "@/lib/types";
+
+interface Props {
+  t: Translate;
+  preferences: Preferences;
+  /** The language shown now, also when none was chosen. */
+  uiLocale: Locale;
+  browserLocale: string;
+  onChange: (preferences: Preferences) => void;
+  onClose: () => void;
+}
+
+// drawn here: flag emoji do not exist on Windows
+function Flag({ code }: { code: Locale }) {
+  return (
+    <svg data-flag={code} viewBox="0 0 60 36" width="30" height="18" aria-hidden="true">
+      {code === "de" ? (
+        <>
+          <rect width="60" height="12" fill="#000" />
+          <rect y="12" width="60" height="12" fill="#DD0000" />
+          <rect y="24" width="60" height="12" fill="#FFCE00" />
+        </>
+      ) : (
+        <>
+          <rect width="60" height="36" fill="#012169" />
+          <path d="M0 0 60 36M60 0 0 36" stroke="#fff" strokeWidth="7" />
+          <path d="M0 0 60 36M60 0 0 36" stroke="#C8102E" strokeWidth="3" />
+          <path d="M30 0v36M0 18h60" stroke="#fff" strokeWidth="12" />
+          <path d="M30 0v36M0 18h60" stroke="#C8102E" strokeWidth="7" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const SAMPLE = new Date(2024, 11, 31).getTime();
+
+export function SettingsDialog({ t, preferences, uiLocale, browserLocale, onChange, onClose }: Props) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    dialog.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      before?.focus();
+    };
+  }, [onClose]);
+
+  const example = (choice: DatePreference) => formatDate(SAMPLE, dateLocale(choice, browserLocale));
+  const themes = [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]] as const;
+  const languages = [["de", "Deutsch"], ["en", "English"]] as const;
+
+  return (
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="dialog settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabIndex={-1} ref={dialog}>
+        <div className="row">
+          <h2 id="settings-title">{t("settings")}</h2>
+          <span className="spacer" />
+          <button className="link" onClick={onClose}>{t("close")}</button>
+        </div>
+        <fieldset>
+          <legend>{t("theme")}</legend>
+          <div className="choices">
+            {themes.map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="theme" checked={preferences.theme === value} onChange={() => onChange({ ...preferences, theme: value })} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{t("language")}</legend>
+          <div className="choices">
+            {languages.map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="language" checked={uiLocale === value} onChange={() => onChange({ ...preferences, language: value })} />
+                <Flag code={value} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="field">
+          <span>{t("dateLayout")}</span>
+          <select aria-label={t("dateLayout")} value={preferences.dates} onChange={(e) => onChange({ ...preferences, dates: e.target.value as DatePreference })}>
+            <option value="auto">{t("datesAuto", { example: example("auto") })}</option>
+            <option value="de-DE">{example("de-DE")} (Deutsch)</option>
+            <option value="en-GB">{example("en-GB")} (English, UK)</option>
+            <option value="en-US">{example("en-US")} (English, US)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  );
+}

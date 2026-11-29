@@ -24,7 +24,8 @@ names in an imported folder that were not kept).
 
 ## data/index.json
 
-`formatVersion`, `generation`, `owner` (your name in the profile, if known), `chats[]` with `id`, `file`
+`formatVersion`, `generation`, `owner` (your name in the profile, if known), `ownerPicture` (path in the capsule of
+your newest profile picture, if the download had one; the download holds nobody else's), `chats[]` with `id`, `file`
 (path below `data/`), `source` (`regular` or `e2ee`, the end-to-end encrypted download), `title`,
 `participants[]`, `messageCount`, `firstMs`, `lastMs`.
 

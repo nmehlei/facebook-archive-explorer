@@ -51,6 +51,35 @@ public static partial class RegularReader
         return name is null ? null : Mojibake.Repair(name);
     }
 
+    /// <summary>
+    /// Meta's albums of the owner's own profile pictures, newest picture first. The album name is in the download's
+    /// language; other languages simply give no picture.
+    /// </summary>
+    public static IEnumerable<(string Ref, long Created)> ReadOwnerPictures(DownloadSet set)
+    {
+        var found = new List<(string, long)>();
+        foreach (var entry in set.Entries.Where(e => AlbumFile().IsMatch(e.Path)))
+        {
+            using var doc = Json.Parse(entry);
+            if (doc?.RootElement.String("name") is not { } name || !ProfileAlbums.Contains(Mojibake.Repair(name).Trim()))
+            {
+                continue;
+            }
+            found.AddRange(doc.RootElement.Items("photos")
+                .Where(p => p.String("uri") is not null)
+                .Select(p => (Mojibake.Repair(p.String("uri")!), p.Long("creation_timestamp") ?? 0)));
+        }
+        return found.OrderByDescending(p => p.Item2);
+    }
+
+    private static readonly HashSet<string> ProfileAlbums = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Profile pictures", "Profile photos", "Profilbilder", "Profilfotos",
+    };
+
+    [GeneratedRegex(@"(^|/)posts/(.+/)?[^/]+\.json$")]
+    private static partial Regex AlbumFile();
+
     public static IEnumerable<Chat> Read(DownloadSet set, ImportCounts counts)
     {
         var threads = set.Entries

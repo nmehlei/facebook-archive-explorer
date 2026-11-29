@@ -32,7 +32,12 @@ internal static class ViewerApi
 
         app.MapGet("/api/people", () => Ask(() => state.Read(x => x.People())));
 
-        app.MapGet("/api/me", () => Ask(() => state.Read(x => new { name = x.Owner })));
+        app.MapGet("/api/me", () => Ask(() =>
+        {
+            var (name, picture, owner) = state.Me();
+            // the picture belongs to the download's owner, not to whoever was picked
+            return new { name, picture = picture is not null && name == owner ? "/" + picture : null };
+        }));
 
         app.MapPut("/api/me", (MeRequest body) => Ask(() =>
         {

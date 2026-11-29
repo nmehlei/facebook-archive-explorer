@@ -7,6 +7,7 @@ import { localDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
 import { Avatar } from "./Avatar";
+import { DateField } from "./DateField";
 import { MediaGallery } from "./MediaGallery";
 import { MessageList } from "./MessageList";
 import { Timeline } from "./Timeline";
@@ -24,6 +25,8 @@ interface Props {
   chat: ChatSummary;
   t: Translate;
   locale: string;
+  /** The language of the page; the locale only says how dates and numbers are written. */
+  language?: "en" | "de";
   focus: Focus | null;
   onBack: () => void;
 }
@@ -31,7 +34,7 @@ interface Props {
 type Scroll = { to: "bottom" } | { to: "message"; id: number } | { top: number; height: number } | null;
 
 /** Shows the newest messages and pages older ones in when scrolling up, so even a huge chat opens at once. */
-export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
+export function ChatView({ api, chat, t, locale, language = "en", focus, onBack }: Props) {
   const [items, setItems] = useState<Message[]>([]);
   const [more, setMore] = useState({ before: false, after: false });
   const [error, setError] = useState<string | null>(null);
@@ -184,10 +187,10 @@ export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
             <button className="link" onClick={() => step(1)}>{t("next")}</button>
           </span>
         )}
-        <input type="date" aria-label={t("jumpToDate")} onChange={(e) => jumpToDate(e.target.value)} />
+        <DateField label={t("jumpToDate")} locale={locale} language={language} onChange={jumpToDate} />
         <button className="link" onClick={() => setGallery((g) => !g)}>{t("gallery")}</button>
       </div>
-      <Timeline t={t} days={days} onJump={(ts) => void jump({ aroundTs: ts }, null)} />
+      <Timeline t={t} locale={locale} days={days} onJump={(ts) => void jump({ aroundTs: ts }, null)} />
       {gallery && <MediaGallery api={api} t={t} chatId={chat.id} onClose={() => setGallery(false)} />}
       {error && <p className="banner failed" role="alert">{error}</p>}
       <div

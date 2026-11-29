@@ -1,41 +1,25 @@
 /* Our own palette; system fonts only (nothing is loaded from the internet). */
+/* "auto" follows the system; a chosen theme sets data-theme. Each colour is (light, dark). */
 :root {
-  --bg: #f0f2f5;
-  --panel: #ffffff;
-  --border: #ced0d4;
-  --text: #050505;
-  --muted: #65676b;
-  --accent: #0866ff;
-  --accent-soft: #e7f3ff;
-  --on-accent: #ffffff;
-  --bubble: #e4e6eb;
-  --on-bubble: #050505;
-  --done: #1f7a4d;
-  --warn-bg: #fdf0c8;
-  --warn-text: #5c4300;
-  --bad-bg: #fbe0dd;
-  --bad-text: #83261c;
+  color-scheme: light dark;
+  --bg: light-dark(#f0f2f5, #18191a);
+  --panel: light-dark(#ffffff, #242526);
+  --border: light-dark(#ced0d4, #3e4042);
+  --text: light-dark(#050505, #e4e6eb);
+  --muted: light-dark(#65676b, #b0b3b8);
+  --accent: light-dark(#0866ff, #2d88ff);
+  --accent-soft: light-dark(#e7f3ff, #263951);
+  --on-accent: light-dark(#ffffff, #ffffff);
+  --bubble: light-dark(#e4e6eb, #3a3b3c);
+  --on-bubble: light-dark(#050505, #e4e6eb);
+  --done: light-dark(#1f7a4d, #5fd39a);
+  --warn-bg: light-dark(#fdf0c8, #3d3211);
+  --warn-text: light-dark(#5c4300, #f5dc92);
+  --bad-bg: light-dark(#fbe0dd, #44201c);
+  --bad-text: light-dark(#83261c, #ffc3bb);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #18191a;
-    --panel: #242526;
-    --border: #3e4042;
-    --text: #e4e6eb;
-    --muted: #b0b3b8;
-    --accent: #2d88ff;
-    --accent-soft: #263951;
-    --on-accent: #ffffff;
-    --bubble: #3a3b3c;
-    --on-bubble: #e4e6eb;
-    --done: #5fd39a;
-    --warn-bg: #3d3211;
-    --warn-text: #f5dc92;
-    --bad-bg: #44201c;
-    --bad-text: #ffc3bb;
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; }
@@ -196,3 +180,28 @@ mark { background: #ffe58a; color: #222; border-radius: 3px; }
 .viewer-overlay .close { position: absolute; top: 12px; right: 12px; }
 .viewer-overlay .counter { color: #ddd; margin-top: 8px; }
 .mepicker { margin-top: 8px; }
+
+/* header, settings, date fields */
+.brand { display: flex; align-items: center; gap: 12px; }
+header { align-items: center; }
+.gear { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--bubble); cursor: pointer; }
+.gear:hover { filter: brightness(0.95); }
+.me { display: inline-flex; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.overlay { z-index: 10; }
+.dialog { color: var(--text); }
+.dialog.settings { width: min(460px, 100%); gap: 14px; overflow-y: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); outline: none; }
+.settings h2 { margin: 0; }
+.settings fieldset { border: 0; padding: 0; margin: 0; }
+.settings legend, .settings .field > span { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.settings .field { display: flex; flex-direction: column; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices label { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.choices label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choices input[type="radio"] { flex: none; width: auto; padding: 0; accent-color: var(--accent); margin: 0; }
+.choices svg { flex: none; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.datefield { display: inline-flex; align-items: center; position: relative; }
+.datefield input[type="text"] { flex: none; width: 140px; padding-right: 36px; }
+.calendar { position: absolute; right: 4px; display: grid; place-items: center; width: 30px; height: 30px; background: none; border: 0; border-radius: 6px; color: var(--muted); cursor: pointer; }
+.native-date { position: absolute; right: 0; bottom: 0; width: 1px !important; height: 1px; opacity: 0; pointer-events: none; padding: 0 !important; border: 0 !important; }
+.filters .datefield input[type="text"] { width: 150px; }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Client } from "@/lib/api";
+import { DateField } from "./DateField";
 import { emojify, legacyEmoji } from "@/lib/emoji";
 import { localDate } from "@/lib/format";
 import { formatDate } from "@/lib/format";
@@ -12,6 +13,7 @@ interface Props {
   api: Pick<Client, "search">;
   t: Translate;
   locale: string;
+  language?: "en" | "de";
   onOpen: (hit: SearchHit) => void;
 }
 
@@ -20,7 +22,7 @@ const day = (value: string) => {
   return localDate(y!, m!, d!);
 };
 
-export function SearchPanel({ api, t, locale, onOpen }: Props) {
+export function SearchPanel({ api, t, locale, language = "en", onOpen }: Props) {
   const [q, setQ] = useState("");
   const [who, setWho] = useState<"all" | "mine" | "others">("all");
   const [from, setFrom] = useState("");
@@ -67,8 +69,8 @@ export function SearchPanel({ api, t, locale, onOpen }: Props) {
             <option value="others">{t("whoOthers")}</option>
           </select>
         </label>
-        <input type="date" aria-label={t("searchFrom")} value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" aria-label={t("searchTo")} value={to} onChange={(e) => setTo(e.target.value)} />
+        <DateField label={t("searchFrom")} locale={locale} language={language} onChange={setFrom} />
+        <DateField label={t("searchTo")} locale={locale} language={language} onChange={setTo} />
         <label className="tick"><input type="checkbox" checked={media} onChange={(e) => setMedia(e.target.checked)} /> {t("searchMedia")}</label>
         <button className="button" type="submit">{t("search")}</button>
       </form>

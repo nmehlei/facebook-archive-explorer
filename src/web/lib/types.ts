@@ -133,3 +133,10 @@ export interface MediaItem {
   url: string;
   bytes: number;
 }
+
+export interface Preferences {
+  theme: "auto" | "light" | "dark";
+  /** null: as the browser. */
+  language: "en" | "de" | null;
+  dates: "auto" | "de-DE" | "en-GB" | "en-US";
+}

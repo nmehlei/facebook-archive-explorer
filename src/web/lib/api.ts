@@ -1,4 +1,4 @@
-import type { ChatSummary, Listing, MediaItem, Message, Page, SearchFilters, SearchHit, State, StepId, TimelineDay } from "./types";
+import type { ChatSummary, Listing, MediaItem, Message, Page, Preferences, SearchFilters, SearchHit, State, StepId, TimelineDay } from "./types";
 
 export class Unauthorized extends Error {}
 
@@ -84,7 +84,9 @@ export function client(token: string) {
     mediaList: (chat: number, offset: number) => call<{ items: MediaItem[]; total: number }>(`/api/chats/${chat}/media?offset=${offset}`),
     search: (filters: SearchFilters, offset: number) => call<{ hits: SearchHit[]; total: number }>(`/api/search?${searchQuery(filters, offset)}`),
     people: () => call<string[]>("/api/people"),
-    me: () => call<{ name: string | null }>("/api/me"),
+    me: () => call<{ name: string | null; picture: string | null }>("/api/me"),
+    preferences: () => call<Partial<Preferences>>("/api/preferences"),
+    savePreferences: (preferences: Preferences) => call("/api/preferences", "PUT", preferences),
     setMe: (name: string) => call("/api/me", "PUT", { name }),
     media,
     save,

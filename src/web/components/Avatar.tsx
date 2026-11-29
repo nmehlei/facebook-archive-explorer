@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 const COLOURS = ["#0F7B6C", "#7A4EC3", "#C8472B", "#2B7A9E", "#A0537E", "#5B7F2B", "#9A5C0F", "#4457A8"];
 
 function colourOf(name: string): string {
@@ -15,8 +19,35 @@ export function initialsOf(name: string): string {
   return letters.join("") || "?";
 }
 
-/** A round picture made of initials (there are no profile pictures in a download); a group shows two heads. */
-export function Avatar({ name, group = false, size = 48 }: { name: string; group?: boolean; size?: number }) {
+interface Props {
+  name: string;
+  group?: boolean;
+  size?: number;
+  /** A picture in the capsule. A download holds only the owner's own; everyone else gets initials. */
+  src?: string | null;
+  load?: (url: string) => Promise<string>;
+}
+
+/** A round picture, or initials; a group shows two heads. */
+export function Avatar({ name, group = false, size = 48, src, load }: Props) {
+  const [picture, setPicture] = useState<{ src: string; blob: string } | null>(null);
+  useEffect(() => {
+    if (!src || !load) {
+      return;
+    }
+    let live = true;
+    load(src).then((blob) => live && setPicture({ src, blob }), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [src, load]);
+  if (src && picture?.src === src) {
+    return (
+      <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">
+        <img src={picture.blob} alt="" />
+      </span>
+    );
+  }
   return (
     <span className="avatar" style={{ width: size, height: size, background: colourOf(name), fontSize: size * 0.4 }} aria-hidden="true">
       {group ? (

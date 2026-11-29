@@ -39,7 +39,14 @@ export function formatDate(ts: number | null, locale: string): string {
   if (!valid(ts)) {
     return "—";
   }
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ts));
+  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(ts));
+}
+
+export function formatMonth(ts: number, locale: string): string {
+  if (!valid(ts)) {
+    return "—";
+  }
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(ts));
 }
 
 export function formatDuration(seconds: number): string {

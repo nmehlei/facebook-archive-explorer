@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Avatar } from "./Avatar";
 import { ChatList } from "./ChatList";
 import { ChatView } from "./ChatView";
 import { MessageList } from "./MessageList";
@@ -85,6 +86,17 @@ describe("chat list", () => {
 
     expect(onFilter).toHaveBeenCalledWith("fam");
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
+  });
+});
+
+describe("own picture", () => {
+  it("shows a picture from the capsule in place of the initials", async () => {
+    const load = vi.fn(() => Promise.resolve("blob:me"));
+    const { container } = render(<Avatar name="Mara Muster" src="/media/ab/me.jpg" load={load} />);
+
+    expect(container.querySelector(".avatar")?.textContent).toBe("MM"); // until it has arrived
+    await waitFor(() => expect(container.querySelector(".avatar img")?.getAttribute("src")).toBe("blob:me"));
+    expect(load).toHaveBeenCalledWith("/media/ab/me.jpg");
   });
 });
 

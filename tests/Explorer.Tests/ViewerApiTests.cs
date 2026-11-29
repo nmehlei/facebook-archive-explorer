@@ -60,6 +60,31 @@ public sealed class ViewerApiTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Preferences_DefaultToAutomatic_AreKeptAcrossStarts_AndRefuseOtherValues()
+    {
+        var client = await Start(null); // no capsule needed
+
+        var before = await client.GetFromJsonAsync<JsonElement>("/api/preferences");
+        var saved = await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "de", dates = "de-DE" });
+        var refused = new[]
+        {
+            await client.PutAsJsonAsync("/api/preferences", new { theme = "pink", language = "de", dates = "auto" }),
+            await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "fr", dates = "auto" }),
+            await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "de", dates = "<x>" }),
+        };
+        var after = await (await Start(null)).GetFromJsonAsync<JsonElement>("/api/preferences");
+
+        Assert.Equal("auto", before.GetProperty("theme").GetString());
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("language").ValueKind);
+        Assert.Equal("auto", before.GetProperty("dates").GetString());
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.All(refused, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
+        Assert.Equal(("dark", "de", "de-DE"),
+            (after.GetProperty("theme").GetString(), after.GetProperty("language").GetString(), after.GetProperty("dates").GetString()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await (await Start(null, token: false)).GetAsync("/api/preferences")).StatusCode);
+    }
+
+    [Fact]
     public async Task Viewer_NeedsTheToken_ForApiAndMedia()
     {
         var client = await Start(Capsule(), token: false);

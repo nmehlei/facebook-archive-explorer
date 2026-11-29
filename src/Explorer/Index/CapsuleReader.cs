@@ -6,7 +6,7 @@ namespace FacebookArchive.Index;
 /// <summary>The capsule is being (or was just) changed: ask again in a moment.</summary>
 public sealed class CapsuleChangingException() : CapsuleException("the capsule is being changed");
 
-public sealed record CapsuleSnapshot(string Root, string CapsuleId, int Generation, string? Owner);
+public sealed record CapsuleSnapshot(string Root, string CapsuleId, int Generation, string? Owner, string? OwnerPicture = null);
 
 /// <summary>Reads a capsule without locking or changing it.</summary>
 public static class CapsuleReader
@@ -30,7 +30,13 @@ public static class CapsuleReader
         {
             throw new CapsuleException("this folder is not a capsule");
         }
-        return new(root, id.ToString("D"), generation, owner);
+        var picture = index.TryGetProperty("ownerPicture", out var pic) && pic.ValueKind == JsonValueKind.String ? pic.GetString() : null;
+        // only a file in the capsule's own media folder
+        if (picture is not null && (!picture.StartsWith("media/", StringComparison.Ordinal) || picture.Contains("..", StringComparison.Ordinal)))
+        {
+            picture = null;
+        }
+        return new(root, id.ToString("D"), generation, owner, picture);
     }
 
     private static JsonElement ReadJson(string path, string missing)

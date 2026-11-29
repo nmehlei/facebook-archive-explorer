@@ -220,6 +220,7 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
             var parts = new List<List<(DownloadSet Set, List<Chat> Chats)>>();
             var summaries = new List<ImportSummary>();
             string? owner = null;
+            var ownPictures = new List<(DownloadSet Set, string Ref, long Created)>();
             foreach (var import in manifest.Imports)
             {
                 counts.SkippedEntries += import.SkippedEntries;
@@ -230,6 +231,7 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
                     sets.Add(set);
                     counts.SkippedEntries += set.SkippedEntries;
                     owner = RegularReader.ReadOwnerName(set) ?? owner;
+                    ownPictures.AddRange(RegularReader.ReadOwnerPictures(set).Select(p => (set, p.Ref, p.Created)));
                     read.Add((set, [.. RegularReader.Read(set, counts), .. E2eeReader.Read(set, counts)]));
                 }
                 parts.Add(read);
@@ -251,10 +253,22 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
                 chats.Add(resolved);
             }
 
+            // the newest profile picture whose file is really in a download
+            string? ownerPicture = null;
+            foreach (var (set, reference, _) in ownPictures.OrderByDescending(p => p.Created))
+            {
+                List<DownloadSet> search = [set, .. newestFirst];
+                if (search.Select(s => s.Find(reference)).FirstOrDefault(e => e is not null) is { } entry)
+                {
+                    ownerPicture = stored.TryGetValue(entry, out var placed) ? placed.Path : (stored[entry] = Store(entry, newMedia)).Path;
+                    break;
+                }
+            }
+
             var merged = Merger.Merge([.. chats]);
             var staged = In(".staging/data");
             CapsuleStore.CreatePrivateDirectory(In(".staging"));
-            var report = DataWriter.Write(staged, generation, owner, merged, counts, summaries);
+            var report = DataWriter.Write(staged, generation, owner, ownerPicture, merged, counts, summaries);
             store.Commit(manifest with { Generation = generation }, staged);
 
             if (store.RemoveUnreferencedMedia())

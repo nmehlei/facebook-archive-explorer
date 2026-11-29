@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Avatar } from "@/components/Avatar";
+import { Logo } from "@/components/Logo";
+import { SettingsDialog } from "@/components/SettingsDialog";
 import { CapsuleSetup } from "@/components/CapsuleSetup";
 import { ChatList } from "@/components/ChatList";
 import { ChatView, type Focus } from "@/components/ChatView";
@@ -8,12 +11,18 @@ import { MePicker } from "@/components/MePicker";
 import { SearchPanel } from "@/components/SearchPanel";
 import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
+import { dateLocale } from "@/lib/dates";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
 import { translator, type Key, type Locale } from "@/lib/i18n";
-import type { ChatSummary, Job, SearchHit, State } from "@/lib/types";
+import type { ChatSummary, Job, Preferences, SearchHit, State } from "@/lib/types";
+
+const DEFAULTS: Preferences = { theme: "auto", language: null, dates: "auto" };
 
 export default function Page() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const [browserLocale, setBrowserLocale] = useState("en-GB");
+  const [preferences, setPreferences] = useState<Preferences>(DEFAULTS);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [myPicture, setMyPicture] = useState<{ name: string; src: string } | null>(null);
   const [api, setApi] = useState<Client | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [problem, setProblem] = useState<"noToken" | "unreachable" | null>(null);
@@ -27,12 +36,15 @@ export default function Page() {
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [filter, setFilter] = useState("");
   const [chat, setChat] = useState<ChatSummary | null>(null);
+  const locale: Locale = preferences.language ?? (browserLocale.startsWith("de") ? "de" : "en");
+  const dates = dateLocale(preferences.dates, browserLocale);
   const t = useMemo(() => translator(locale), [locale]);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   useEffect(() => {
     // the page is a static export: language and token are only known in the browser
     /* eslint-disable react-hooks/set-state-in-effect */
-    setLocale(navigator.language.startsWith("de") ? "de" : "en");
+    setBrowserLocale(navigator.language || "en-GB");
     const token = takeToken();
     if (token) {
       setApi(client(token));
@@ -45,6 +57,24 @@ export default function Page() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    if (preferences.theme === "auto") {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = preferences.theme;
+    }
+  }, [preferences.theme]);
+
+  useEffect(() => {
+    // kept by the program: it runs on a new port at every start, so the browser would forget them
+    api?.preferences().then((saved) => setPreferences({ ...DEFAULTS, ...saved }), () => undefined);
+  }, [api]);
+
+  function changePreferences(next: Preferences) {
+    setPreferences(next);
+    api?.savePreferences(next).catch((e: Error) => setError(e.message));
+  }
 
   const refresh = useCallback(async () => {
     if (!api) {
@@ -106,7 +136,12 @@ export default function Page() {
       return;
     }
     let live = true;
-    api.me().then((me) => live && setMeKnown(me.name !== null), () => undefined);
+    api.me().then((me) => {
+      if (live) {
+        setMeKnown(me.name !== null);
+        setMyPicture(me.name && me.picture ? { name: me.name, src: me.picture } : null);
+      }
+    }, () => undefined);
     return () => {
       live = false;
     };
@@ -139,14 +174,26 @@ export default function Page() {
   return (
     <main className={shown !== "guide" && readable ? "wide" : undefined}>
       <header>
-        <div>
-          <h1>{t("appName")}</h1>
-          <p className="muted">{t("tagline")}</p>
+        <div className="brand">
+          <Logo size={44} />
+          <div>
+            <h1>{t("appName")}</h1>
+            <p className="muted">{t("tagline")}</p>
+          </div>
         </div>
-        <select aria-label={t("language")} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
-          <option value="en">English</option>
-          <option value="de">Deutsch</option>
-        </select>
+        <div className="row">
+          {api && myPicture && (
+            <span className="me" title={t("you", { name: myPicture.name })}>
+              <Avatar name={myPicture.name} size={36} src={myPicture.src} load={api.media} />
+            </span>
+          )}
+          <button className="gear" aria-label={t("settings")} title={t("settings")} onClick={() => setSettingsOpen(true)}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.97 19.35a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34H9.1a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       {problem ? (
@@ -180,13 +227,13 @@ export default function Page() {
               <MePicker api={api} t={t} onDone={() => setMeVersion((v) => v + 1)} />
             )}
             {capsule?.available && !setup && shown === "search" && readable && (
-              <SearchPanel api={api} t={t} locale={locale} onOpen={(hit) => void openHit(hit)} />
+              <SearchPanel api={api} t={t} locale={dates} language={locale} onOpen={(hit) => void openHit(hit)} />
             )}
             {capsule?.available && !setup && shown === "chats" && readable && (
               <div className={chat ? "viewer has-chat" : "viewer"}>
-                <ChatList t={t} locale={locale} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={(c) => { setFocus(null); setChat(c); }} />
+                <ChatList t={t} locale={dates} chats={chats} selected={chat?.id ?? null} filter={filter} onFilter={setFilter} onSelect={(c) => { setFocus(null); setChat(c); }} />
                 {chat ? (
-                  <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={locale} focus={focus} onBack={() => setChat(null)} />
+                  <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={dates} language={locale} focus={focus} onBack={() => setChat(null)} />
                 ) : (
                   <p className="muted pick">{t("pickChat")}</p>
                 )}
@@ -200,6 +247,7 @@ export default function Page() {
                 </p>
                 <Guide
                   t={t}
+                  locale={dates}
                   capsule={capsule}
                   busy={running}
                   onTick={(step, done) => void act(() => api.tick(step, done))}
@@ -225,6 +273,9 @@ export default function Page() {
             )}
           </>
         )
+      )}
+      {settingsOpen && (
+        <SettingsDialog t={t} preferences={preferences} uiLocale={locale} browserLocale={browserLocale} onChange={changePreferences} onClose={closeSettings} />
       )}
       <footer className="muted">{t("unencrypted")}</footer>
     </main>

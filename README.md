@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/logo.svg" alt="" width="112" height="112">
+</p>
+
 # Facebook Archive Explorer
 
 A time capsule for your Facebook chats: kept on your own computer, readable without Facebook, without your
@@ -41,6 +45,9 @@ photos, videos and files from the capsule, reactions, calls and unsent messages;
 (from me or others, date range, only with photos or files), a search and a jump-to-date inside a chat, a month
 timeline and a gallery. Links and online files that were shared are shown as saved text and never loaded. If
 the download does not say who you are, the page asks once. Videos and sounds load only when you press them.
+
+The gear button holds the settings: light, dark or automatic; German or English; and the date layout. Profile
+pictures: a download holds only your own, which is shown at the top; everyone else gets initials.
 
 How the capsule is built is described in the `FORMAT.md` inside every capsule.
 

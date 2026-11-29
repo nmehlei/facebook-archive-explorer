@@ -85,12 +85,17 @@ test("from nothing to a capsule with a second copy", async ({ page }) => {
 
   // reload keeps working, in German, on a phone-sized screen
   await page.reload();
-  await page.getByLabel("Language").selectOption("de");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("radio", { name: "Deutsch" }).check();
+  await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Einrichtung" }).click(); // with chats in the capsule the page opens on them
   await expect(page.locator("[data-step]")).toHaveCount(6);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.screenshot({ path: "test-results/guide-phone-dark.png", fullPage: true });
+  // the language is saved: back to English for the tests that follow
+  await page.getByRole("button", { name: "Einstellungen" }).click();
+  await page.getByRole("radio", { name: "English" }).check();
 
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
@@ -119,6 +124,32 @@ test("read the chats: list, search, timeline and a photo", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.screenshot({ path: "test-results/viewer-chat-dark.png", fullPage: true });
   await page.emulateMedia({ colorScheme: "light" });
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog");
+  await page.screenshot({ path: "test-results/settings.png" });
+  await settings.getByRole("radio", { name: "Dark" }).check();
+  await settings.getByLabel("Date layout").selectOption("de-DE");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".chat-date").first()).toHaveText(/^\d{2}\.\d{2}\.\d{4}$/);
+  await expect(page.getByLabel("Jump to date", { exact: true })).toHaveAttribute("placeholder", "DD.MM.YYYY");
+  await page.reload(); // kept by the program, not by the browser
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator(".chatlist").getByRole("button", { name: /Mara Muster/ }).first().click();
+  await expect(page.locator(".bubble").first()).toBeVisible();
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(await background()).toBe("rgb(24, 25, 26)");
+  await page.screenshot({ path: "test-results/viewer-chosen-dark.png", fullPage: true });
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("radio", { name: "Light" }).check();
+  await page.emulateMedia({ colorScheme: "dark" }); // a chosen theme wins over the system's
+  expect(await background()).toBe("rgb(240, 242, 245)");
+  await page.getByRole("radio", { name: "Automatic" }).check();
+  expect(await background()).toBe("rgb(24, 25, 26)");
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await background()).toBe("rgb(240, 242, 245)");
+  await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: "Search" }).click();
   await page.getByRole("searchbox", { name: "Search all chats" }).fill("meer");

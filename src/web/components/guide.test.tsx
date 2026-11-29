@@ -19,7 +19,7 @@ const capsule: Capsule = {
 };
 
 function renderGuide(onTick = vi.fn(), imports = 0) {
-  return render(<Guide t={t} capsule={{ ...capsule, imports }} busy={false} onTick={onTick} onChooseFiles={vi.fn()} onExport={vi.fn()} />);
+  return render(<Guide t={t} locale="en-GB" capsule={{ ...capsule, imports }} busy={false} onTick={onTick} onChooseFiles={vi.fn()} onExport={vi.fn()} />);
 }
 
 const step = (container: HTMLElement, id: string) => container.querySelector(`[data-step="${id}"]`) as HTMLElement;
@@ -68,7 +68,7 @@ describe("guide", () => {
 
 describe("report", () => {
   it("warns about an HTML download and missing attachments", () => {
-    render(<Report t={t} report={{ ...report, htmlImports: 1, attachments: 5, missingAttachments: 2 }} />);
+    render(<Report t={t} locale="en-GB" report={{ ...report, htmlImports: 1, attachments: 5, missingAttachments: 2 }} />);
     expect(screen.getByText(t("warnHtml"))).toBeTruthy();
     expect(screen.getByText(t("warnMissing", { count: 2 }))).toBeTruthy();
     expect(screen.getByText(t("provisional"))).toBeTruthy();
@@ -78,8 +78,8 @@ describe("report", () => {
 describe("report per download", () => {
   it("shows what each download covers", () => {
     const imports = [{ id: "1", kind: "regular" as const, chats: 2, messages: 9, first: "2012-03-01T00:00:00Z", last: "2019-01-02T00:00:00Z" }];
-    const { container } = render(<Report t={t} report={{ ...report, imports }} />);
-    expect(container.textContent).toContain("2012-03-01 – 2019-01-02");
+    const { container } = render(<Report t={t} locale="en-GB" report={{ ...report, imports }} />);
+    expect(container.textContent).toContain("01/03/2012 – 02/01/2019");
     expect(container.textContent).toContain(t("kind_regular"));
   });
 });

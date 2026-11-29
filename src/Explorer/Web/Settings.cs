@@ -14,10 +14,17 @@ public sealed record AppPaths(string SettingsDirectory, string DownloadsDirector
     }
 }
 
-/// <summary>Remembers which capsule was open and, per capsule, who "me" is. Nothing else is stored outside the capsule.</summary>
+/// <summary>How the page looks. A null language follows the browser; "auto" dates follow the browser too.</summary>
+public sealed record Preferences(string Theme = "auto", string? Language = null, string Dates = "auto")
+{
+    public bool Valid =>
+        Theme is "auto" or "light" or "dark" && Language is null or "en" or "de" && Dates is "auto" or "de-DE" or "en-GB" or "en-US";
+}
+
+/// <summary>Remembers which capsule was open and, per capsule, who "me" is. The page's display settings are kept here too.</summary>
 internal static class Settings
 {
-    private sealed record File_(string? Capsule, Dictionary<string, string>? Me);
+    private sealed record File_(string? Capsule, Dictionary<string, string>? Me, Preferences? Preferences = null);
 
     private static string FileIn(AppPaths paths) => Path.Combine(paths.SettingsDirectory, "settings.json");
 
@@ -47,6 +54,11 @@ internal static class Settings
             // convenience only
         }
     }
+
+    /// <summary>The page keeps its settings here: it runs on a new port, so a new origin, at every start.</summary>
+    public static Preferences ReadPreferences(AppPaths paths) => Load(paths).Preferences is { Valid: true } p ? p : new();
+
+    public static void RememberPreferences(AppPaths paths, Preferences preferences) => Save(paths, Load(paths) with { Preferences = preferences });
 
     public static string? ReadCapsule(AppPaths paths) => Load(paths).Capsule;
 

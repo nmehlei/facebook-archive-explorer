@@ -7,6 +7,7 @@ import type { Capsule, StepId } from "@/lib/types";
 
 interface Props {
   t: Translate;
+  locale: string;
   capsule: Capsule;
   busy: boolean;
   onTick: (step: StepId, done: boolean) => void;
@@ -31,7 +32,7 @@ function External({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function Guide({ t, capsule, busy, onTick, onChooseFiles, onExport }: Props) {
+export function Guide({ t, locale, capsule, busy, onTick, onChooseFiles, onExport }: Props) {
   const [target, setTarget] = useState("");
   const report = capsule.report;
 
@@ -71,7 +72,7 @@ export function Guide({ t, capsule, busy, onTick, onChooseFiles, onExport }: Pro
     "check-report": (
       <>
         <p>{t("s5Text")}</p>
-        {report && capsule.imports > 0 ? <Report t={t} report={report} /> : <p className="muted">{t("s5Empty")}</p>}
+        {report && capsule.imports > 0 ? <Report t={t} locale={locale} report={report} /> : <p className="muted">{t("s5Empty")}</p>}
       </>
     ),
     "second-copy": (

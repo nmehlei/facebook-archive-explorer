@@ -143,6 +143,13 @@ public static class Checksums
         }
         try
         {
+            using (var index = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "data", "index.json"))))
+            {
+                if (index.RootElement.TryGetProperty("ownerPicture", out var picture) && picture.ValueKind == JsonValueKind.String)
+                {
+                    used.Add(picture.GetString()!);
+                }
+            }
             foreach (var file in Directory.EnumerateFiles(chats, "*.json").Where(f => !IsLitter(f)))
             {
                 using var stream = File.OpenRead(file);

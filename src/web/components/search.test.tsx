@@ -25,9 +25,9 @@ describe("timeline", () => {
 
   it("jumps to the month that was clicked", () => {
     const onJump = vi.fn();
-    render(<Timeline t={t} days={[{ day: "2024-01-05", count: 1 }, { day: "2024-03-05", count: 9 }]} onJump={onJump} />);
+    render(<Timeline t={t} locale="en" days={[{ day: "2024-01-05", count: 1 }, { day: "2024-03-05", count: 9 }]} onJump={onJump} />);
 
-    fireEvent.click(screen.getByTitle(/2024-03/));
+    fireEvent.click(screen.getByTitle(/March 2024/));
 
     expect(onJump).toHaveBeenCalledWith(new Date(2024, 2, 1).getTime());
   });
@@ -72,7 +72,7 @@ describe("jump to date", () => {
     render(<ChatView api={api as never} chat={chat} t={t} locale="en" onBack={vi.fn()} focus={null} />);
     await waitFor(() => expect(api.messages).toHaveBeenCalledTimes(1));
 
-    fireEvent.change(screen.getByLabelText(t("jumpToDate")), { target: { value: "2020-05-17" } });
+    fireEvent.change(screen.getByLabelText(t("jumpToDate")), { target: { value: "5/17/2020" } });
 
     await waitFor(() => expect(api.messages).toHaveBeenLastCalledWith(7, { aroundTs: new Date(2020, 4, 17).getTime() }));
   });
