@@ -16,7 +16,8 @@ cp -R "$kit/npm-cache" "$work/npm-cache"
 export NEXT_TELEMETRY_DISABLED=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0
 export NUGET_PACKAGES="$work/packages"
 
-(cd "$work/source/src/web" && npm ci --offline --no-audit --no-fund --cache "$work/npm-cache")
+# npm finds cached packages by their address, so it must be the one they came from; offline, it is never contacted
+(cd "$work/source/src/web" && npm ci --offline --no-audit --no-fund --cache "$work/npm-cache" --registry=https://registry.npmjs.org/)
 dotnet publish "$work/source/src/Explorer" -c Release -r "$1" -o "$out" \
   -p:RestoreSources="$kit/nuget" -p:UseSharedCompilation=false -nodeReuse:false
 echo "built: $out"

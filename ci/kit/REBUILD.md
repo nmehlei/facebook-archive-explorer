@@ -24,7 +24,7 @@ On macOS or Linux:
 On Windows (PowerShell), from the kit folder, in a copy of it:
 
 ```powershell
-npm ci --offline --no-audit --no-fund --prefix source/src/web --cache npm-cache
+npm ci --offline --no-audit --no-fund --prefix source/src/web --cache "$PWD/npm-cache" --registry=https://registry.npmjs.org/
 dotnet publish source/src/Explorer -c Release -r win-x64 -o rebuilt -p:RestoreSources="$PWD/nuget"
 ```
 
