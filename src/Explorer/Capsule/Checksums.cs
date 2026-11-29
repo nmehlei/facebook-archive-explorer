@@ -194,6 +194,13 @@ public static class Checksums
 
 internal static class AtomicFile
 {
+    /// <summary>Makes a file that was just written reach the disk, so a record that names it is never ahead of it.</summary>
+    public static void Sync(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite);
+        stream.Flush(flushToDisk: true);
+    }
+
     public static void Write(string path, string text)
     {
         var temporary = path + ".tmp";

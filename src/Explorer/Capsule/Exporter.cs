@@ -43,6 +43,7 @@ public static class Exporter
                 var destination = Path.Combine(partial, file);
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 File.Copy(Path.Combine(store.Root, file), destination);
+                AtomicFile.Sync(destination); // the check below must read what is on the disk, not in memory
             }
             var result = Checksums.Check(partial);
             if (result.Ok)

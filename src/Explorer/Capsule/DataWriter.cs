@@ -87,5 +87,6 @@ internal static class DataWriter
     {
         using var stream = File.Create(path);
         JsonSerializer.Serialize(stream, value, CapsuleStore.Json);
+        stream.Flush(flushToDisk: true);
     }
 }

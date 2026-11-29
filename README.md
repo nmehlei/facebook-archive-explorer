@@ -108,6 +108,20 @@ Every merge to `main` that changes the program is released automatically: [GitVe
 attestations. A commit message containing `+semver: minor` or `+semver: major` raises the number accordingly. See
 [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
+## Downloads: unsigned builds and how to verify them
+
+The builds carry no developer certificate, so macOS (Gatekeeper) and Windows (SmartScreen) may ask you to allow the
+program once. On macOS you can also run `xattr -d com.apple.quarantine <file>`. Every release has `SHA256SUMS`, its
+keyless signature and build attestations:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp 'https://github.com/nmehlei/facebook-archive-explorer/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify <downloaded file> --repo nmehlei/facebook-archive-explorer
+```
+
 ## License
 
 [MIT](LICENSE)

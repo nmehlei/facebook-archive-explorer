@@ -113,7 +113,7 @@
 
 **Files:** Modify `globals.css`; `src/web/e2e/guide.spec.ts`.
 
-**Interfaces:** Guide, report, search, file picker, settings and kit card use only tokens (no hard-coded colours; grep `#` and `rgba(` in `globals.css` outside the token blocks and fix). Search results and gallery follow the transcript spacing tokens.
+**Interfaces:** Guide, report, search, file picker, settings (and the since-removed kit card) use only tokens (no hard-coded colours; grep `#` and `rgba(` in `globals.css` outside the token blocks and fix). Search results and gallery follow the transcript spacing tokens.
 
 - [ ] e2e on invented data: for each of the four combinations (set through settings) screenshot the chat view at 1440×900 and the guide at 375×800 into `test-results/`; assert no horizontal overflow at 375 px (`scrollWidth <= clientWidth`); assert text/background contrast ≥ 4.5 for body text, sidebar text, year heading and selected row, read from computed styles.
 - [ ] Look at the screenshots; fix spacing or contrast problems found; commit `feat: all screens on the tokens, dark mode and narrow windows`.

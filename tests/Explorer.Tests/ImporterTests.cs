@@ -182,6 +182,28 @@ public sealed class ImporterTests : IDisposable
     }
 
     [Fact]
+    public void FreeSpace_CountsWhatTheZipExpandsTo_NotOnlyItsOwnSize()
+    {
+        var zip = Zip("big.zip", ($"{Thread}/message_1.json", Messages(Msg(1))), ($"{Thread}/photos/zeros.jpg", new string('a', 60 * 1024 * 1024)));
+        var before = Snapshot();
+
+        // the ZIP itself is tiny (it compresses to almost nothing), but it holds 60 MB
+        Assert.True(new FileInfo(zip).Length < 1024 * 1024);
+        Assert.Throws<CapsuleException>(() => new Importer(_store, _ => 530L * 1024 * 1024).Import([zip]));
+        Assert.Equal(before, Snapshot());
+    }
+
+    [Fact]
+    public void AMessageFileWithAnAbsurdNumber_DoesNotStopTheImport()
+    {
+        var report = Import(Zip("a.zip",
+            ($"{Thread}/message_1.json", Messages(Msg(1_700_000_000_000))),
+            ($"{Thread}/message_99999999999999999999.json", Messages(Msg(1))))).Report;
+
+        Assert.Equal(1, report.Messages);
+    }
+
+    [Fact]
     public void InputInsideCapsule_AndCapsuleInsideInput_AreRefused()
     {
         var inside = TestZip.Create(In("inside.zip"), ("x", "1"));

@@ -68,7 +68,6 @@ archive of chats from 2010 onwards.
 - Narrow-window behaviour: the month rail hides, the sidebar becomes its own screen as it does now.
 - Search, setup guide and report screens take the same variables; no separate redesign.
 
-## Open: the capsule kit
+## The capsule kit
 
-Proposed earlier, not yet decided: drop the offline-package part of the kit (about 950 of 960 MB) and keep builds plus
-source, or drop the kit entirely since the source will be on GitHub. Handled separately from this design.
+Decided afterwards: removed entirely, since the source stays on GitHub (see the main design).

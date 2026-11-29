@@ -5,7 +5,7 @@ namespace FacebookArchive.Web;
 
 /// <summary>
 /// Every website open in the browser can send requests to 127.0.0.1; DNS rebinding could even let one read the
-/// answers. So: only requests addressed to a loopback name (plus --listen names) with our own port, and API/media
+/// answers. So: only requests addressed to a loopback name with our own port, and API/media
 /// calls only from our own pages.
 /// </summary>
 public sealed class LocalOnly(RequestDelegate next, IReadOnlySet<string> allowedHosts, bool allowRemoteClients)
@@ -14,7 +14,7 @@ public sealed class LocalOnly(RequestDelegate next, IReadOnlySet<string> allowed
 
     public async Task InvokeAsync(HttpContext context)
     {
-        // Without --listen only this computer may connect, whatever the configuration or Host header says.
+        // Only this computer may connect, whatever the configuration or Host header says.
         if (!allowRemoteClients && context.Connection.RemoteIpAddress is { } remote && !IPAddress.IsLoopback(remote))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;

@@ -29,7 +29,7 @@ public static partial class RegularReader
         "Generic", "Share", "Call", "Subscribe", "Unsubscribe",
     };
 
-    [GeneratedRegex(@"(^|/)messages/(?<folder>[^/]+)/(?<thread>[^/]+)/message_(?<n>\d+)\.json$")]
+    [GeneratedRegex(@"(^|/)messages/(?<folder>[^/]+)/(?<thread>[^/]+)/message_(?<n>\d{1,9})\.json$")]
     private static partial Regex MessageFile();
 
     [GeneratedRegex(@"(^|/)messages/[^/]+/[^/]+/message_\d+\.html$")]

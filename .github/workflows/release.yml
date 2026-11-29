@@ -35,6 +35,8 @@ jobs:
           dotnet-version: "10.0.x"
       - name: GitVersion 5.x
         id: gitversion
+        env:
+          DOTNET_ROLL_FORWARD: Major # the 5.x tool is built for an older .NET than the one installed
         run: |
           dotnet tool install --global GitVersion.Tool --version "5.12.*"
           echo "semver=$(dotnet-gitversion /showvariable SemVer)" >> "$GITHUB_OUTPUT"
@@ -87,7 +89,7 @@ jobs:
         run: |
           dotnet publish src/Explorer -c Release -r ${{ matrix.rid }} -o out \
             -p:Version=${{ needs.version.outputs.semver }} -p:InformationalVersion=${{ needs.version.outputs.semver }}
-          cp LICENSE README.md out/
+          cp LICENSE README.md THIRD-PARTY-NOTICES.md src/web/lib/emoji-table.LICENSE out/
       - name: Package
         shell: bash
         run: |
@@ -104,6 +106,7 @@ jobs:
 
   release:
     needs: [version, build]
+    if: github.ref == 'refs/heads/main' # a manual run from another branch only tests and builds
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -15,7 +15,8 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
 
     private readonly Func<string, long> _freeBytes = freeBytes ?? (path => new DriveInfo(path).AvailableFreeSpace);
 
-    private sealed record Input(bool IsZip, int Skipped, List<(string Relative, string Source, long Bytes, string Sha256)> Files);
+    /// <summary>Expanded: what the input holds once opened, which can be far more than the size of a ZIP.</summary>
+    private sealed record Input(bool IsZip, int Skipped, List<(string Relative, string Source, long Bytes, string Sha256)> Files, long Expanded);
 
     private string In(string relative) => Path.Combine(store.Root, relative);
 
@@ -32,7 +33,8 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
             return new(true, ReadReport(store.Root));
         }
 
-        var needed = 2 * inputs.Sum(i => i.Files.Sum(f => f.Bytes)) + SpareBytes;
+        // the copies of the originals, plus the media and data made from them
+        var needed = inputs.Sum(i => i.Files.Sum(f => f.Bytes)) + inputs.Sum(i => i.Expanded) + SpareBytes;
         if (_freeBytes(store.Root) < needed)
         {
             throw new CapsuleException($"not enough free space: about {needed / (1024 * 1024)} MB are needed");
@@ -142,7 +144,8 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
                 throw new CapsuleException($"input {number} is empty");
             }
             return new Input(!isFolder, isFolder ? set.SkippedEntries : 0,
-                [.. files.Select(f => (f.Item1, f.Item2, new FileInfo(f.Item2).Length, Checksums.HashFile(f.Item2)))]);
+                [.. files.Select(f => (f.Item1, f.Item2, new FileInfo(f.Item2).Length, Checksums.HashFile(f.Item2)))],
+                set.Entries.Sum(e => e.Length));
         }
         catch (InvalidDataException)
         {
@@ -196,6 +199,7 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
                 var target = Path.Combine(staging, inside);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Copy(source, target);
+                AtomicFile.Sync(target);
                 if (Checksums.HashFile(target) != sha)
                 {
                     throw new CapsuleException("a file changed or was damaged while copying — try again");
@@ -372,6 +376,7 @@ public sealed partial class Importer(CapsuleStore store, Func<string, long>? fre
         using (var target = File.Create(temporary))
         {
             source.CopyTo(target);
+            target.Flush(flushToDisk: true);
             bytes = target.Length;
         }
         var hash = Checksums.HashFile(temporary);
