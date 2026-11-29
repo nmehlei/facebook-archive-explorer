@@ -24,6 +24,10 @@ describe("typed smileys", () => {
     expect(emojify(":P\n:(")).toBe("😛\n🙁");
   });
 
+  it("follow Facebook's own list for glasses, unsure and upset", () => {
+    expect(emojify("B) B| 8| :\\ :-\\ >:-O")).toBe("🤓 😎 😎 😕 😕 😡");
+  });
+
   it("stay as typed inside words and addresses, and when Facebook did not convert them", () => {
     const text = "http://example.invalid a:)b (8) xD ^^ -.-";
     expect(emojify(text)).toBe(text);

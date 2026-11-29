@@ -10,7 +10,11 @@ export function legacyEmoji(text: string): string {
   });
 }
 
-/** The typed smileys Facebook turned into pictures. "xD", "^^" and "-.-" stayed text there too. */
+/**
+ * The typed smileys Facebook turned into pictures, after a 2009 list of its chat codes
+ * (dotcomunderground.com, "facebook-chat-emoticons-smiles-emotions-emotes"); "(y)" and "(n)" are not on it.
+ * "xD", "^^" and "-.-" are not on it either and stay text.
+ */
 const SMILEYS = new Map<string, string>(
   (
     [
@@ -20,9 +24,10 @@ const SMILEYS = new Map<string, string>(
       [":D :-D =D", "😀"],
       [":O :-O :o :-o", "😮"],
       [";) ;-)", "😉"],
-      ["B) B-)", "😎"],
+      ["B) B-) 8-)", "🤓"], // not "8)": that is also how people number a list
+      ["B| B-| 8| 8-|", "😎"],
       [">:( >:-(", "😠"],
-      [":/ :-/", "😕"],
+      [":/ :-/ :\\ :-\\", "😕"],
       [":'(", "😢"],
       ["3:) 3:-)", "😈"],
       ["O:) O:-)", "😇"],
@@ -31,7 +36,7 @@ const SMILEYS = new Map<string, string>(
       ["^_^", "😊"],
       ["-_-", "😑"],
       ["o.O O.o", "😳"],
-      [">:O >:o", "😡"],
+      [">:O >:o >:-O >:-o", "😡"],
       [":3", "😺"],
       ["(y) (Y)", "👍"],
       ["(n) (N)", "👎"],
