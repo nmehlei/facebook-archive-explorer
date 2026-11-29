@@ -58,10 +58,10 @@ export function formatDuration(seconds: number): string {
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
 }
 
-export type Row = { kind: "day"; key: string; ts: number } | { kind: "message"; message: Message; showSender: boolean };
+export type Row = { kind: "day"; key: string; ts: number } | { kind: "turn"; key: string; messages: Message[] };
 
-/** Day dividers between messages; a sender is named when someone else spoke before, but never for yourself. */
-export function rowsOf(messages: Message[], group: boolean): Row[] {
+/** Day dividers, and between them the runs of messages by one person: a turn. */
+export function rowsOf(messages: Message[]): Row[] {
   const rows: Row[] = [];
   let previous: Message | null = null;
   for (const message of messages) {
@@ -69,7 +69,12 @@ export function rowsOf(messages: Message[], group: boolean): Row[] {
     if (newDay) {
       rows.push({ kind: "day", key: `day-${message.id}`, ts: message.ts });
     }
-    rows.push({ kind: "message", message, showSender: group && !message.mine && (newDay || previous?.sender !== message.sender) });
+    const last = rows[rows.length - 1]!;
+    if (!newDay && previous?.sender === message.sender && last.kind === "turn") {
+      last.messages.push(message);
+    } else {
+      rows.push({ kind: "turn", key: `turn-${message.id}`, messages: [message] });
+    }
     previous = message;
   }
   return rows;

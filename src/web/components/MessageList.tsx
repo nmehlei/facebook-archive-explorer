@@ -4,14 +4,15 @@ import { useEffect, useState } from "react";
 import { emojify, isEmojiOnly, legacyEmoji } from "@/lib/emoji";
 import { formatDay, formatDuration, formatTime, rowsOf } from "@/lib/format";
 import type { Key, Translate } from "@/lib/i18n";
-import type { Attachment, Message } from "@/lib/types";
+import type { Attachment, Message as MessageData } from "@/lib/types";
+import { AVATAR_SIZE, useDesign } from "@/lib/design";
 import { Avatar } from "./Avatar";
 import { hueOf } from "@/lib/avatar";
 
 interface Props {
   t: Translate;
   locale: string;
-  messages: Message[];
+  messages: MessageData[];
   loadMedia: (url: string) => Promise<string>;
   onSave?: (url: string, name: string) => void;
   highlight?: number | null;
@@ -19,28 +20,41 @@ interface Props {
   group?: boolean;
 }
 
-export function MessageList({ t, locale, messages, loadMedia, onSave, highlight, group: isGroup }: Props) {
-  const group = isGroup || new Set(messages.map((m) => m.sender)).size > 2;
+export function MessageList({ t, locale, messages, loadMedia, onSave, highlight, group }: Props) {
+  const design = useDesign();
+  const grouped = group || new Set(messages.map((m) => m.sender)).size > 2;
   return (
-    <ol className={group ? "messages group" : "messages"}>
-      {rowsOf(messages, group).map((row) =>
-        row.kind === "day" ? (
-          <li key={row.key} className="day"><span>{formatDay(row.ts, locale)}</span></li>
-        ) : (
-          <Bubble key={row.message.id} t={t} locale={locale} message={row.message} showSender={row.showSender} loadMedia={loadMedia} onSave={onSave} marked={row.message.id === highlight} />
-        ),
-      )}
+    <ol className="messages">
+      {rowsOf(messages).map((row) => {
+        if (row.kind === "day") {
+          return <li key={row.key} className="day"><span>{formatDay(row.ts, locale)}</span></li>;
+        }
+        const first = row.messages[0]!;
+        const name = first.mine ? t("me") : legacyEmoji(first.sender);
+        return (
+          <li key={row.key} className={`turn ${first.mine ? "mine" : "theirs"}`}>
+            <Avatar seed={first.sender} size={AVATAR_SIZE[design]} />
+            <div className="body">
+              <div className="head">
+                <span className="sender" style={grouped && !first.mine ? ({ "--hue": hueOf(first.sender) } as React.CSSProperties) : undefined}>{name}</span>
+                <span className="time">{formatTime(first.ts, locale)}</span>
+              </div>
+              {row.messages.map((message, i) => (
+                <Message key={message.id} t={t} locale={locale} message={message} later={i > 0} loadMedia={loadMedia} onSave={onSave} marked={message.id === highlight} />
+              ))}
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight" | "group"> & { message: Message; showSender: boolean; marked: boolean }) {
+function Message({ t, locale, message, later, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight" | "group"> & { message: MessageData; later: boolean; marked: boolean }) {
   const text = message.text ? emojify(message.text) : "";
   const jumbo = message.attachments.length === 0 && !message.share && !message.unsent && isEmojiOnly(text);
   return (
-    <li className={`bubble ${message.mine ? "mine" : "theirs"}${marked ? " marked" : ""}${jumbo ? " jumbo" : ""}`} data-id={message.id}>
-      {showSender && <span className="avatar-slot"><Avatar seed={message.sender} size={28} /></span>}
-      {showSender && <div className="sender" style={{ "--hue": hueOf(message.sender) } as React.CSSProperties}>{legacyEmoji(message.sender)}</div>}
+    <div className={`msg${marked ? " marked" : ""}${jumbo ? " jumbo" : ""}`} data-id={message.id}>
       {message.unsent && <div className="note">{t("unsent")}</div>}
       {message.callSeconds !== null && <div className="note">{t("call", { duration: formatDuration(message.callSeconds) })}</div>}
       {message.notice && message.attachments.length === 0 && !message.share && (
@@ -68,8 +82,8 @@ function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: O
           {message.reactions.map((r, i) => <span key={i} title={r.actor}>{legacyEmoji(r.emoji)}</span>)}
         </div>
       )}
-      <div className="time muted">{formatTime(message.ts, locale)}</div>
-    </li>
+      {later && <span className="time">{formatTime(message.ts, locale)}</span>}
+    </div>
   );
 }
 

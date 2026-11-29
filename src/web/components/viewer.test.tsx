@@ -23,14 +23,31 @@ function list(items: Message[], loadMedia = vi.fn(() => Promise.resolve("blob:x"
 const photo = (url: string | null, patch: Partial<Attachment> = {}): Attachment => ({ kind: "photo", ref: "a.jpg", url, bytes: 1, remote: false, ...patch });
 
 describe("message list", () => {
-  it("renders day dividers and names senders once per run in a group", () => {
+  it("renders day dividers and names each speaker once per turn, yourself included", () => {
     const { container } = list([
       msg(1, day(1), "Ann"), msg(2, day(1, 13), "Ann"), msg(3, day(1, 14), "Bob"), msg(4, day(2), "Me"),
     ]);
 
     expect(container.querySelectorAll(".day")).toHaveLength(2);
-    expect(container.querySelectorAll(".sender")).toHaveLength(2); // Ann once, Bob once; Me never
-    expect(screen.getAllByText("Ann")).toHaveLength(1);
+    expect(Array.from(container.querySelectorAll(".sender")).map((e) => e.textContent)).toEqual(["Ann", "Bob", t("me")]);
+    expect(container.querySelectorAll(".turn")).toHaveLength(3);
+    expect(container.querySelectorAll(".turn .msg")).toHaveLength(4);
+  });
+
+  it("puts everybody's text in the same place: one picture column, one body, in every turn", () => {
+    const { container } = list([msg(1, day(1), "Ann"), msg(2, day(1, 13), "Me")]);
+
+    expect(container.querySelectorAll(".turn")).toHaveLength(2);
+    for (const turn of Array.from(container.querySelectorAll(".turn"))) {
+      expect(Array.from(turn.children).map((c) => c.className.split(" ")[0])).toEqual(["avatar", "body"]);
+    }
+  });
+
+  it("shows the time in the head of a turn and on each later message of it", () => {
+    const { container } = list([msg(1, day(1), "Ann"), msg(2, day(1, 13), "Ann")]);
+
+    expect(container.querySelectorAll(".head .time")).toHaveLength(1);
+    expect(container.querySelectorAll(".msg .time")).toHaveLength(1); // the second message
   });
 
   it("gives unsent, call and missing-file messages their own text", () => {
@@ -135,7 +152,7 @@ describe("emoji", () => {
   it("shows a message of only emoji large", () => {
     const { container } = list([msg(1, day(1), "Ann", { text: "<3" }), msg(2, day(1, 13), "Ann", { text: "ok <3" })]);
 
-    expect(container.querySelectorAll(".bubble.jumbo")).toHaveLength(1);
+    expect(container.querySelectorAll(".msg.jumbo")).toHaveLength(1);
   });
 });
 

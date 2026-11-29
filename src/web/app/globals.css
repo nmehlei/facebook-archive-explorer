@@ -209,21 +209,27 @@ main.shell { max-width: none; margin: 0; padding: 0; height: 100vh; display: gri
 .back { display: none; }
 .scroller { flex: 1; overflow-y: auto; padding: var(--s2) var(--s5) var(--s5); }
 .more { display: block; margin: 8px auto; }
-.messages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.messages.group { padding-left: 38px; }
-.day { text-align: center; margin: 16px 0 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
-.bubble { position: relative; max-width: min(560px, 85%); align-self: flex-start; background: var(--bubble); color: var(--on-bubble); border-radius: 18px; padding: 7px 12px; overflow-wrap: anywhere; }
-.bubble.mine { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
-.bubble.mine .muted, .bubble.mine .path { color: inherit; opacity: 0.8; }
-.avatar-slot { position: absolute; left: -38px; top: 0; }
-.bubble.jumbo, .bubble.mine.jumbo { background: none; color: var(--text); padding: 2px 4px; }
-.bubble.jumbo .text { font-size: 40px; line-height: 1.2; }
-.bubble.mine.jumbo .text { text-align: right; }
-/* in groups every person has a colour of their own */
-.sender { font-size: 12px; font-weight: 600; color: light-dark(hsl(var(--hue) 70% 32%), hsl(var(--hue) 75% 74%)); }
+.messages { list-style: none; margin: 0; padding: 0; }
+.day { margin: var(--s4) 0 var(--s1); font-size: 17px; font-weight: 700; }
+[data-design="retro"] .day { margin: var(--s3) 0 0; padding-bottom: var(--s1); border-bottom: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.turn { display: grid; grid-template-columns: var(--avatar) minmax(0, 1fr); column-gap: var(--gap); padding-block: var(--s2); }
+[data-design="retro"] .turn { border-bottom: 1px solid var(--border); }
+.turn > .avatar, .turn > .avatar-pair { margin-top: var(--s1); }
+.turn .body { min-width: 0; overflow-wrap: anywhere; }
+/* your own turns: a soft bubble that reaches into the gap, so the text starts where everybody else's does */
+.turn.mine .body { background: var(--mine); border-radius: var(--radius); padding: var(--s1) var(--s2); margin-left: calc(-1 * var(--s2)); }
+.head { display: flex; align-items: baseline; gap: var(--s2); }
+[data-design="retro"] .head { justify-content: space-between; }
+.sender { font-weight: 700; color: var(--name); }
+.sender[style] { color: light-dark(hsl(var(--hue) 70% 32%), hsl(var(--hue) 75% 74%)); }
+.head .time { font-size: 12px; color: var(--muted); }
+.msg { padding: 1px 0; }
+.msg > .time { display: block; font-size: 11px; color: var(--muted); opacity: 0; }
+.msg:hover > .time, .msg:focus-within > .time { opacity: 1; }
+.msg.jumbo .text { font-size: 40px; line-height: 1.2; }
+.msg.marked { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .text { white-space: pre-wrap; }
 .note { font-style: italic; opacity: 0.8; }
-.time { font-size: 11px; text-align: right; }
 .reactions { font-size: 14px; display: flex; gap: 4px; }
 .att { display: block; margin: 4px 0; border-radius: 12px; }
 .att.picture { max-width: 100%; max-height: 360px; }
@@ -235,7 +241,6 @@ main.shell { max-width: none; margin: 0; padding: 0; height: 100vh; display: gri
 .notice { display: flex; gap: 10px; align-items: center; margin: 2px 0; padding: 8px 10px; border: 1px dashed currentColor; border-radius: 12px; font-size: 13px; }
 .notice-icon { font-size: 20px; }
 .notice-title { font-weight: 600; }
-.bubble.mine .notice .muted { color: inherit; opacity: 0.85; }
 @media (max-width: 760px) {
   main.shell { grid-template-columns: 1fr; }
   main.shell[data-pane="list"] .pane { display: none; }
@@ -255,7 +260,6 @@ main.shell { max-width: none; margin: 0; padding: 0; height: 100vh; display: gri
 .mo[aria-current="true"] { background: var(--rail-on); color: #fff; }
 .mo[aria-current="true"] i { background: #fff; }
 @media (max-width: 960px) { .rail { display: none; } }
-.bubble.marked { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
 .hits { list-style: none; padding: 0; margin: 0 0 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 .hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); padding: 10px 14px; cursor: pointer; }

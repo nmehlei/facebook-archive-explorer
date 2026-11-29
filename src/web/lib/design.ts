@@ -12,3 +12,6 @@ export const DesignContext = createContext<Design>("modern");
 export function useDesign(): Design {
   return useContext(DesignContext);
 }
+
+/** Picture width in a transcript, in px. The stylesheet's --avatar is the same number: the column is as wide as the picture. */
+export const AVATAR_SIZE: Record<Design, number> = { modern: 40, retro: 32 };
