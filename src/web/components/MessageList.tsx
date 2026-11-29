@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { emojify, isEmojiOnly, legacyEmoji } from "@/lib/emoji";
 import { formatDay, formatDuration, formatTime, rowsOf } from "@/lib/format";
 import type { Key, Translate } from "@/lib/i18n";
 import type { Attachment, Message } from "@/lib/types";
@@ -31,10 +32,12 @@ export function MessageList({ t, locale, messages, loadMedia, onSave, highlight 
 }
 
 function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: Omit<Props, "messages" | "highlight"> & { message: Message; showSender: boolean; marked: boolean }) {
+  const text = message.text ? emojify(message.text) : "";
+  const jumbo = message.attachments.length === 0 && !message.share && !message.unsent && isEmojiOnly(text);
   return (
-    <li className={`bubble ${message.mine ? "mine" : "theirs"}${marked ? " marked" : ""}`} data-id={message.id}>
+    <li className={`bubble ${message.mine ? "mine" : "theirs"}${marked ? " marked" : ""}${jumbo ? " jumbo" : ""}`} data-id={message.id}>
       {showSender && <span className="avatar-slot"><Avatar name={message.sender || "?"} size={28} /></span>}
-      {showSender && <div className="sender">{message.sender}</div>}
+      {showSender && <div className="sender">{legacyEmoji(message.sender)}</div>}
       {message.unsent && <div className="note">{t("unsent")}</div>}
       {message.callSeconds !== null && <div className="note">{t("call", { duration: formatDuration(message.callSeconds) })}</div>}
       {message.notice && message.attachments.length === 0 && !message.share && (
@@ -53,13 +56,13 @@ function Bubble({ t, locale, message, showSender, loadMedia, onSave, marked }: O
         <div className="share">
           <div className="muted">🔗 {t("sharedLink")}</div>
           {message.share.link && <div className="path">{message.share.link}</div>}
-          {message.share.text && <div>{message.share.text}</div>}
+          {message.share.text && <div>{legacyEmoji(message.share.text)}</div>}
         </div>
       )}
-      {message.text && <div className="text">{message.text}</div>}
+      {text && <div className="text">{text}</div>}
       {message.reactions.length > 0 && (
         <div className="reactions">
-          {message.reactions.map((r, i) => <span key={i} title={r.actor}>{r.emoji}</span>)}
+          {message.reactions.map((r, i) => <span key={i} title={r.actor}>{legacyEmoji(r.emoji)}</span>)}
         </div>
       )}
       <div className="time muted">{formatTime(message.ts, locale)}</div>

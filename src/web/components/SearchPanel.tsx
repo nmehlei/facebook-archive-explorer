@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Client } from "@/lib/api";
+import { emojify, legacyEmoji } from "@/lib/emoji";
 import { localDate } from "@/lib/format";
 import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
@@ -79,8 +80,8 @@ export function SearchPanel({ api, t, locale, onOpen }: Props) {
             {found.hits.map((hit) => (
               <li key={hit.messageId}>
                 <button className="hit" onClick={() => onOpen(hit)}>
-                  <span className="hit-title">{hit.chatTitle} · {formatDate(hit.ts, locale)}</span>
-                  <span className="hit-text"><b>{hit.sender}:</b> <Snippet text={hit.snippet} /></span>
+                  <span className="hit-title">{legacyEmoji(hit.chatTitle)} · {formatDate(hit.ts, locale)}</span>
+                  <span className="hit-text"><b>{legacyEmoji(hit.sender)}:</b> <Snippet text={hit.snippet} /></span>
                 </button>
               </li>
             ))}
@@ -96,5 +97,5 @@ export function SearchPanel({ api, t, locale, onOpen }: Props) {
 
 /** The server marks matches with control characters 1 and 2. */
 function Snippet({ text }: { text: string }) {
-  return <>{text.split(/[\u0001\u0002]/).map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part))}</>;
+  return <>{text.split(/[\u0001\u0002]/).map((part, i) => (i % 2 === 1 ? <mark key={i}>{emojify(part)}</mark> : emojify(part)))}</>;
 }

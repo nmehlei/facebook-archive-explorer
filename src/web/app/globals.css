@@ -38,7 +38,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; }
 main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
 h1 { font-size: 24px; margin: 0; color: var(--accent); letter-spacing: -0.01em; }
@@ -144,6 +144,9 @@ main.wide { max-width: 1440px; }
 .bubble.mine { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
 .bubble.mine .muted, .bubble.mine .path { color: inherit; opacity: 0.8; }
 .avatar-slot { position: absolute; left: -38px; top: 0; }
+.bubble.jumbo, .bubble.mine.jumbo { background: none; color: var(--text); padding: 2px 4px; }
+.bubble.jumbo .text { font-size: 40px; line-height: 1.2; }
+.bubble.mine.jumbo .text { text-align: right; }
 .sender { font-size: 12px; font-weight: 600; color: var(--muted); }
 .text { white-space: pre-wrap; }
 .note { font-style: italic; opacity: 0.8; }

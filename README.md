@@ -74,3 +74,9 @@ dotnet publish src/Explorer -c Release -r osx-arm64 -o artifacts/osx-arm64   # I
 ## License
 
 [MIT](LICENSE)
+
+## Emoji
+
+Shown with your computer's emoji font. Old private-use codes and the typed smileys Facebook converted are drawn as
+emoji; the capsule keeps the original text. The code table comes from
+[iamcal/emoji-data](https://github.com/iamcal/emoji-data) (MIT, `src/web/lib/emoji-table.LICENSE`).

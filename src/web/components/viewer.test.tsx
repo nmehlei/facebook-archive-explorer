@@ -88,6 +88,20 @@ describe("chat list", () => {
   });
 });
 
+describe("emoji", () => {
+  it("shows typed smileys as emoji", () => {
+    list([msg(1, day(1), "Ann", { text: "bis gleich :)" })]);
+
+    expect(screen.getByText("bis gleich 🙂")).toBeTruthy();
+  });
+
+  it("shows a message of only emoji large", () => {
+    const { container } = list([msg(1, day(1), "Ann", { text: "<3" }), msg(2, day(1, 13), "Ann", { text: "ok <3" })]);
+
+    expect(container.querySelectorAll(".bubble.jumbo")).toHaveLength(1);
+  });
+});
+
 describe("notices", () => {
   it("shows a file that Facebook did not keep as a card, not as ordinary text", () => {
     const { container } = list([msg(1, day(1), "Ann", { text: null, notice: "attachment" })]);

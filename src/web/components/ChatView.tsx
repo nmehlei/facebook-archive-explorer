@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Client } from "@/lib/api";
+import { legacyEmoji } from "@/lib/emoji";
 import { localDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
@@ -165,7 +166,7 @@ export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
         <button className="link back" onClick={onBack}>← {t("back")}</button>
         <Avatar name={chat.title || "?"} group={chat.isGroup} size={40} />
         <div className="chathead-text">
-          <h2>{chat.title || "—"}</h2>
+          <h2>{legacyEmoji(chat.title) || "—"}</h2>
           <span className="muted">
             {chat.isGroup ? t("groupChat") + (chat.participantCount > 0 ? " · " + t("people", { count: chat.participantCount }) : "") : t("privateChat")}
             {" · "}{t("messageCount", { count: chat.messageCount })}

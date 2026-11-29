@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { emojify, legacyEmoji } from "@/lib/emoji";
 import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary } from "@/lib/types";
@@ -36,9 +37,9 @@ export function ChatList({ t, locale, chats, selected, filter, onFilter, onSelec
             <button className={chat.id === selected ? "chat current" : "chat"} onClick={() => onSelect(chat)}>
               <Avatar name={chat.title || "?"} group={chat.isGroup} />
               <span className="chat-body">
-                <span className="chat-title">{chat.title || "—"}</span>
+                <span className="chat-title">{legacyEmoji(chat.title) || "—"}</span>
                 <span className="chat-date muted">{formatDate(chat.lastMs, locale)}</span>
-                <span className="chat-preview muted">{chat.lastPreview ?? ""}</span>
+                <span className="chat-preview muted">{emojify(chat.lastPreview ?? "")}</span>
                 <span className="chat-kind muted">
                   {chat.isGroup ? <><span className="badge">{t("groupChat")}</span>{chat.participantCount > 0 && t("people", { count: chat.participantCount })}</> : t("privateChat")}
                 </span>
