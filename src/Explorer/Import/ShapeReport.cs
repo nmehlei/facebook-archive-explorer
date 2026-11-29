@@ -32,6 +32,8 @@ public static partial class ShapeReport
         "sender_name", "timestamp_ms", "content", "type", "is_unsent", "call_duration", "share", "link",
         "share_text", "reactions", "reaction", "actor", "photos", "videos", "audio_files", "files", "gifs",
         "sticker", "senderName", "text", "timestamp", "isUnsent", "media", "threadName",
+        // seen in a real download
+        "mode", "ip", "is_geoblocked_for_viewer", "is_unsent_image_by_messenger_kid_parent", "ai_stickers",
     };
 
     [GeneratedRegex(@"^message_\d+\.(json|html)$")]

@@ -24,3 +24,17 @@ separate chats).
 `<user cache>/facebook-archive-explorer/<capsule id>.sqlite`: tables `meta`, `chats`, `messages` and the FTS5 table
 `messages_fts` (`unicode61 remove_diacritics 2`, prefix 2 and 3). It is rebuilt from `data/` when
 `meta.generation` or `meta.schema` differs; deleting it is always safe. The capsule never depends on it.
+
+## Checked against a real download (shape report only)
+
+Checked on 2026-11-29 for the regular JSON download, from field names and counts only. The values, and the result of
+an import, are not checked yet.
+
+- Matches: `your_facebook_activity/messages/{inbox,archived_threads,filtered_threads,message_requests}/<thread>/message_N.json`,
+  `personal_information/profile_information/profile_information.json` with `profile_v2.name.full_name`, the message
+  fields the reader uses, and strings in broken encoding.
+- Stickers lie in `your_facebook_activity/messages/stickers_used/`.
+- Extra fields, kept by the importer: `is_geoblocked_for_viewer`, `is_unsent_image_by_messenger_kid_parent`, `ip`
+  (on some messages; personal data), `sticker.ai_stickers`.
+- Not present in this download, so still unconfirmed: `reactions`, `videos`, `gifs`, `type`, `is_unsent`.
+- The encrypted-chats download is not part of it and is still unchecked.

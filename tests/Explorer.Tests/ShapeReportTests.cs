@@ -33,4 +33,21 @@ public sealed class ShapeReportTests : IDisposable
         Assert.Contains("mis-encoded strings: 1", report);
         Assert.Contains("unreadable: 1", report);
     }
+
+    [Fact]
+    public void FieldNames_SeenInARealDownload_AreShown()
+    {
+        using var set = DownloadSet.Open([TestZip.Create(_dir["real-shape.zip"],
+            ("your_facebook_activity/messages/inbox/a_1/message_1.json",
+             """{"joinable_mode":{"mode":1},"messages":[{"is_geoblocked_for_viewer":false,"is_unsent_image_by_messenger_kid_parent":false,"ip":"192.0.2.1","sticker":{"ai_stickers":[]}}]}"""))]);
+
+        var report = ShapeReport.Create(set);
+
+        Assert.Contains("joinable_mode.mode: number", report);
+        Assert.Contains("messages[].is_geoblocked_for_viewer: boolean", report);
+        Assert.Contains("messages[].is_unsent_image_by_messenger_kid_parent: boolean", report);
+        Assert.Contains("messages[].ip: string", report);
+        Assert.Contains("messages[].sticker.ai_stickers: array", report);
+        Assert.DoesNotContain("192.0.2.1", report);
+    }
 }
