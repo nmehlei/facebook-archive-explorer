@@ -13,7 +13,7 @@ import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
 import { KitCard } from "@/components/KitCard";
 import { dateLocale } from "@/lib/dates";
-import { DesignContext } from "@/lib/design";
+import { DesignContext, isDesign } from "@/lib/design";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
 import { translator, type Key, type Locale } from "@/lib/i18n";
 import type { ChatSummary, Job, Preferences, SearchHit, State } from "@/lib/types";
@@ -74,7 +74,7 @@ export default function Page() {
 
   useEffect(() => {
     // kept by the program: it runs on a new port at every start, so the browser would forget them
-    api?.preferences().then((saved) => setPreferences({ ...DEFAULTS, ...saved }), () => undefined);
+    api?.preferences().then((saved) => setPreferences({ ...DEFAULTS, ...saved, design: isDesign(saved.design) ? saved.design : "modern" }), () => undefined);
   }, [api]);
 
   function changePreferences(next: Preferences) {
@@ -251,7 +251,7 @@ export default function Page() {
                 </div>
               )}
               {shown === "chats" && (chat ? (
-                <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={dates} language={locale} focus={focus} onBack={() => setChat(null)} />
+                <ChatView key={`${chat.id}-${meVersion}-${generation}`} api={api} chat={chat} t={t} locale={dates} focus={focus} onBack={() => setChat(null)} />
               ) : (
                 <p className="muted pick">{t("pickChat")}</p>
               ))}

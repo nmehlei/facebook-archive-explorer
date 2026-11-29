@@ -104,6 +104,21 @@ public sealed class ViewerApiTests : IAsyncDisposable
         Assert.Equal("retro", after.GetProperty("design").GetString());
     }
 
+    [Theory]
+    [InlineData("")] // written before the design existed
+    [InlineData(",\"design\":null")]
+    public async Task SettingsFileFromBeforeTheDesign_ReadsAsModern_AndKeepsTheOtherChoices(string design)
+    {
+        Directory.CreateDirectory(Paths.SettingsDirectory);
+        File.WriteAllText(Path.Combine(Paths.SettingsDirectory, "settings.json"),
+            "{\"capsule\":null,\"me\":null,\"preferences\":{\"theme\":\"dark\",\"language\":\"de\",\"dates\":\"de-DE\"" + design + "}}");
+
+        var read = await (await Start(null)).GetFromJsonAsync<JsonElement>("/api/preferences");
+
+        Assert.Equal(("dark", "de", "de-DE", "modern"),
+            (read.GetProperty("theme").GetString(), read.GetProperty("language").GetString(), read.GetProperty("dates").GetString(), read.GetProperty("design").GetString()));
+    }
+
     [Fact]
     public async Task Viewer_NeedsTheToken_ForApiAndMedia()
     {

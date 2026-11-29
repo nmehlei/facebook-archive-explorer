@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Client } from "@/lib/api";
 import { legacyEmoji } from "@/lib/emoji";
+import { formatMonth } from "@/lib/format";
+import { monthsOf, monthStart } from "@/lib/timeline";
 import type { Translate } from "@/lib/i18n";
 import type { ChatSummary, Message, TimelineDay } from "@/lib/types";
 import { Avatar } from "./Avatar";
@@ -23,8 +25,6 @@ interface Props {
   chat: ChatSummary;
   t: Translate;
   locale: string;
-  /** The language of the page; the locale only says how dates and numbers are written. */
-  language?: "en" | "de";
   focus: Focus | null;
   onBack: () => void;
 }
@@ -32,7 +32,7 @@ interface Props {
 type Scroll = { to: "bottom" } | { to: "message"; id: number } | { top: number; height: number } | null;
 
 /** Shows the newest messages and pages older ones in when scrolling up, so even a huge chat opens at once. */
-export function ChatView({ api, chat, t, locale, language = "en", focus, onBack }: Props) {
+export function ChatView({ api, chat, t, locale, focus, onBack }: Props) {
   const [items, setItems] = useState<Message[]>([]);
   const [more, setMore] = useState({ before: false, after: false });
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +98,7 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
       const target = mark ?? (page.items.find((m) => m.ts >= (where.aroundTs ?? 0)) ?? page.items[page.items.length - 1])?.id ?? null;
       show(page, target === null ? null : { to: "message", id: target }, mark);
     } catch (e) {
+      setMonth(null);
       setError((e as Error).message);
     }
   }
@@ -137,6 +138,7 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
   }, [api, chat.id, items]);
 
   async function search() {
+    setMonth(null);
     try {
       const found = await api.chatSearch(chat.id, query);
       setHits(found);
@@ -150,6 +152,7 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
   }
 
   function step(delta: number) {
+    setMonth(null);
     const next = (hitAt + delta + hits.length) % hits.length;
     setHitAt(next);
     void jump({ around: hits[next]!.id }, hits[next]!.id);
@@ -179,6 +182,12 @@ export function ChatView({ api, chat, t, locale, language = "en", focus, onBack 
               <button className="link" onClick={() => step(1)}>{t("next")}</button>
             </span>
           )}
+          <label className="monthpick">
+            <select aria-label={t("jumpToMonth")} value="" onChange={(e) => { const m = e.target.value; if (m) { setMonth(m); void jump({ aroundTs: monthStart(m) }, null); } }}>
+              <option value="">{t("jumpToMonth")}</option>
+              {monthsOf(days).reverse().map((m) => <option key={m.month} value={m.month}>{formatMonth(monthStart(m.month), locale)}</option>)}
+            </select>
+          </label>
           <button className="link" onClick={() => setGallery((g) => !g)}>{t("gallery")}</button>
         </div>
       </header>

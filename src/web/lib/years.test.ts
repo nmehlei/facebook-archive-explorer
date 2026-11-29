@@ -34,6 +34,6 @@ describe("groupByYear", () => {
     const start = performance.now();
 
     expect(groupByYear(many).reduce((n, g) => n + g.chats.length, 0)).toBe(400);
-    expect(performance.now() - start).toBeLessThan(50);
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 });

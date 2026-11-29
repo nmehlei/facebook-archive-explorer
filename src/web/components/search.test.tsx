@@ -67,6 +67,37 @@ describe("jump to a month", () => {
     await waitFor(() => expect(api.messages).toHaveBeenLastCalledWith(7, { aroundTs: new Date(2020, 4, 1).getTime() }));
     expect(screen.getByRole("button", { name: /^May 2020/ }).getAttribute("aria-current")).toBe("true");
   });
+
+  it("offers the same months as a list for windows too narrow for the rail", async () => {
+    const api = {
+      messages: vi.fn().mockResolvedValue({ items: [], hasMoreBefore: false, hasMoreAfter: false }),
+      media: vi.fn(), chatSearch: vi.fn().mockResolvedValue([]),
+      timeline: vi.fn().mockResolvedValue([{ day: "2020-05-17", count: 3 }, { day: "2021-01-02", count: 1 }]),
+      mediaList: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+    };
+    render(<ChatView api={api as never} chat={chat} t={t} locale="en" onBack={vi.fn()} focus={null} />);
+    const pick = (await screen.findByLabelText(t("jumpToMonth"))) as HTMLSelectElement;
+
+    expect(Array.from(pick.options).map((o) => o.value)).toEqual(["", "2021-01", "2020-05"]);
+    fireEvent.change(pick, { target: { value: "2020-05" } });
+
+    await waitFor(() => expect(api.messages).toHaveBeenLastCalledWith(7, { aroundTs: new Date(2020, 4, 1).getTime() }));
+  });
+
+  it("does not keep a month marked when the jump failed", async () => {
+    const api = {
+      messages: vi.fn().mockResolvedValueOnce({ items: [], hasMoreBefore: false, hasMoreAfter: false }).mockRejectedValue(new Error("gone")),
+      media: vi.fn(), chatSearch: vi.fn().mockResolvedValue([]),
+      timeline: vi.fn().mockResolvedValue([{ day: "2020-05-17", count: 3 }]),
+      mediaList: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+    };
+    render(<ChatView api={api as never} chat={chat} t={t} locale="en" onBack={vi.fn()} focus={null} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /^May 2020/ }));
+
+    await screen.findByText("gone");
+    expect(screen.getByRole("button", { name: /^May 2020/ }).getAttribute("aria-current")).toBeNull();
+  });
 });
 
 describe("who am I", () => {

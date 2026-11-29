@@ -57,7 +57,8 @@ internal static class Settings
     }
 
     /// <summary>The page keeps its settings here: it runs on a new port, so a new origin, at every start.</summary>
-    public static Preferences ReadPreferences(AppPaths paths) => Load(paths).Preferences is { Valid: true } p ? p : new();
+    public static Preferences ReadPreferences(AppPaths paths) =>
+        Load(paths).Preferences is { } saved && saved with { Design = saved.Design ?? "modern" } is { Valid: true } p ? p : new();
 
     public static void RememberPreferences(AppPaths paths, Preferences preferences) => Save(paths, Load(paths) with { Preferences = preferences });
 

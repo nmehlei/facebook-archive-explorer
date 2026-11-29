@@ -60,6 +60,9 @@ export function formatDuration(seconds: number): string {
 
 export type Row = { kind: "day"; key: string; ts: number } | { kind: "turn"; key: string; messages: Message[] };
 
+/** After this long a pause the same person starts a new turn, so the time of a late message is not hidden in an early one. */
+const PAUSE_MS = 10 * 60_000;
+
 /** Day dividers, and between them the runs of messages by one person: a turn. */
 export function rowsOf(messages: Message[]): Row[] {
   const rows: Row[] = [];
@@ -70,7 +73,7 @@ export function rowsOf(messages: Message[]): Row[] {
       rows.push({ kind: "day", key: `day-${message.id}`, ts: message.ts });
     }
     const last = rows[rows.length - 1]!;
-    if (!newDay && previous?.sender === message.sender && last.kind === "turn") {
+    if (!newDay && previous?.sender === message.sender && message.ts - previous.ts <= PAUSE_MS && last.kind === "turn") {
       last.messages.push(message);
     } else {
       rows.push({ kind: "turn", key: `turn-${message.id}`, messages: [message] });

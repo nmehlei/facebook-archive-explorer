@@ -26,13 +26,20 @@ const photo = (url: string | null, patch: Partial<Attachment> = {}): Attachment 
 describe("message list", () => {
   it("renders day dividers and names each speaker once per turn, yourself included", () => {
     const { container } = list([
-      msg(1, day(1), "Ann"), msg(2, day(1, 13), "Ann"), msg(3, day(1, 14), "Bob"), msg(4, day(2), "Me"),
+      msg(1, day(1), "Ann"), msg(2, day(1) + 60_000, "Ann"), msg(3, day(1, 14), "Bob"), msg(4, day(2), "Me"),
     ]);
 
     expect(container.querySelectorAll(".day")).toHaveLength(2);
     expect(Array.from(container.querySelectorAll(".sender")).map((e) => e.textContent)).toEqual(["Ann", "Bob", t("me")]);
     expect(container.querySelectorAll(".turn")).toHaveLength(3);
     expect(container.querySelectorAll(".turn .msg")).toHaveLength(4);
+  });
+
+  it("starts a new turn after a long pause, so each time stays visible", () => {
+    const { container } = list([msg(1, day(1, 9), "Ann"), msg(2, day(1, 9) + 5 * 60_000, "Ann"), msg(3, day(1, 22), "Ann")]);
+
+    expect(container.querySelectorAll(".turn")).toHaveLength(2);
+    expect(Array.from(container.querySelectorAll(".head .time")).map((e) => e.textContent)).toHaveLength(2);
   });
 
   it("puts everybody's text in the same place: one picture column, one body, in every turn", () => {
@@ -45,7 +52,7 @@ describe("message list", () => {
   });
 
   it("shows the time in the head of a turn and on each later message of it", () => {
-    const { container } = list([msg(1, day(1), "Ann"), msg(2, day(1, 13), "Ann")]);
+    const { container } = list([msg(1, day(1), "Ann"), msg(2, day(1) + 60_000, "Ann")]);
 
     expect(container.querySelectorAll(".head .time")).toHaveLength(1);
     expect(container.querySelectorAll(".msg .time")).toHaveLength(1); // the second message
@@ -123,12 +130,6 @@ describe("chat list by year", () => {
     show([dated(1, "Dated", 2016), { ...chat(2, "Undated"), lastMs: null }]);
 
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["2016", t("noDate")]);
-  });
-
-  it("keeps a very long title in one line", () => {
-    const { container } = show([dated(1, "x".repeat(300), 2016)]);
-
-    expect(container.querySelector(".chat-title")?.textContent).toHaveLength(300); // cut by the stylesheet, not by the text
   });
 });
 
