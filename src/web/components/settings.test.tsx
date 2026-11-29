@@ -19,6 +19,24 @@ function open(patch = {}) {
 }
 
 describe("settings", () => {
+  it("chooses the look, each with a small preview", () => {
+    const { onChange } = open();
+
+    expect((screen.getByRole("radio", { name: t("designModern") }) as HTMLInputElement).checked).toBe(true);
+    expect(document.querySelectorAll("[data-preview]")).toHaveLength(2);
+    expect(document.querySelector("[data-preview='retro']")?.getAttribute("data-design")).toBe("retro"); // drawn in its own colours
+    fireEvent.click(screen.getByRole("radio", { name: t("designRetro") }));
+
+    expect(onChange).toHaveBeenCalledWith({ theme: "auto", language: null, dates: "auto", design: "retro" });
+  });
+
+  it("names the looks in German", () => {
+    render(<SettingsDialog t={translator("de")} preferences={{ theme: "auto", language: "de", dates: "auto", design: "retro" }} uiLocale="de" browserLocale="de-DE" onChange={vi.fn()} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Aussehen")).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Retro" }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it("chooses light, dark or automatic", () => {
     const { onChange } = open();
 

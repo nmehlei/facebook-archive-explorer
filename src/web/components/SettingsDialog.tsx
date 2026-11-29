@@ -5,6 +5,7 @@ import { dateLocale, type DatePreference } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
 import type { Locale, Translate } from "@/lib/i18n";
 import type { Preferences } from "@/lib/types";
+import { DesignPreview } from "./DesignPreview";
 
 interface Props {
   t: Translate;
@@ -56,6 +57,7 @@ export function SettingsDialog({ t, preferences, uiLocale, browserLocale, onChan
 
   const example = (choice: DatePreference) => formatDate(SAMPLE, dateLocale(choice, browserLocale));
   const themes = [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]] as const;
+  const designs = [["modern", t("designModern")], ["retro", t("designRetro")]] as const;
   const languages = [["de", "Deutsch"], ["en", "English"]] as const;
 
   return (
@@ -66,6 +68,18 @@ export function SettingsDialog({ t, preferences, uiLocale, browserLocale, onChan
           <span className="spacer" />
           <button className="link" onClick={onClose}>{t("close")}</button>
         </div>
+        <fieldset>
+          <legend>{t("design")}</legend>
+          <div className="choices designs">
+            {designs.map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="design" checked={preferences.design === value} onChange={() => onChange({ ...preferences, design: value })} />
+                <DesignPreview design={value} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <fieldset>
           <legend>{t("theme")}</legend>
           <div className="choices">
