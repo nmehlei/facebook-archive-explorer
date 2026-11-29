@@ -13,11 +13,12 @@ import { FilePicker } from "@/components/FilePicker";
 import { Guide } from "@/components/Guide";
 import { KitCard } from "@/components/KitCard";
 import { dateLocale } from "@/lib/dates";
+import { DesignContext } from "@/lib/design";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
 import { translator, type Key, type Locale } from "@/lib/i18n";
 import type { ChatSummary, Job, Preferences, SearchHit, State } from "@/lib/types";
 
-const DEFAULTS: Preferences = { theme: "auto", language: null, dates: "auto" };
+const DEFAULTS: Preferences = { theme: "auto", language: null, dates: "auto", design: "modern" };
 
 export default function Page() {
   const [browserLocale, setBrowserLocale] = useState("en-GB");
@@ -58,6 +59,10 @@ export default function Page() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    document.documentElement.dataset.design = preferences.design;
+  }, [preferences.design]);
 
   useEffect(() => {
     if (preferences.theme === "auto") {
@@ -173,6 +178,7 @@ export default function Page() {
   }, [api, shown, readable, running, setup, filter, imports]);
 
   return (
+    <DesignContext.Provider value={preferences.design}>
     <main className={shown !== "guide" && readable ? "wide" : undefined}>
       <header>
         <div className="brand">
@@ -283,6 +289,7 @@ export default function Page() {
       )}
       <footer className="muted">{t("unencrypted")}</footer>
     </main>
+    </DesignContext.Provider>
   );
 }
 

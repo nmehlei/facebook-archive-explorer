@@ -26,7 +26,7 @@ beforeEach(() => {
     if (url === "/api/me") return json({ name: "Me", picture: null });
     if (url === "/api/preferences") {
       if (init?.method === "PUT") saved.push(JSON.parse(init.body as string));
-      return json({ theme: "dark", language: "de", dates: "auto" });
+      return json({ theme: "dark", language: "de", dates: "auto", design: "retro" });
     }
     return json({});
   }));
@@ -44,11 +44,12 @@ describe("page", () => {
     render(<Page />);
 
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
+    expect(document.documentElement.dataset.design).toBe("retro");
     expect(document.documentElement.lang).toBe("de");
     fireEvent.click(screen.getByRole("button", { name: "Einstellungen" }));
     fireEvent.click(screen.getByRole("radio", { name: "Automatisch" }));
 
-    await waitFor(() => expect(saved).toEqual([{ theme: "auto", language: "de", dates: "auto" }]));
+    await waitFor(() => expect(saved).toEqual([{ theme: "auto", language: "de", dates: "auto", design: "retro" }]));
     expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 

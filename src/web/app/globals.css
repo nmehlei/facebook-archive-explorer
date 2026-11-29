@@ -1,17 +1,9 @@
 /* Our own palette; system fonts only (nothing is loaded from the internet). */
 /* "auto" follows the system; a chosen theme sets data-theme. Each colour is (light, dark). */
+/* Every colour is (light, dark). The look is chosen by data-design on <html>; a preview can carry its own. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f0f2f5, #18191a);
-  --panel: light-dark(#ffffff, #242526);
-  --border: light-dark(#ced0d4, #3e4042);
-  --text: light-dark(#050505, #e4e6eb);
-  --muted: light-dark(#65676b, #b0b3b8);
-  --accent: light-dark(#0866ff, #2d88ff);
-  --accent-soft: light-dark(#e7f3ff, #263951);
-  --on-accent: light-dark(#ffffff, #ffffff);
-  --bubble: light-dark(#e4e6eb, #3a3b3c);
-  --on-bubble: light-dark(#050505, #e4e6eb);
+  --on-accent: #ffffff;
   --done: light-dark(#1f7a4d, #5fd39a);
   --warn-bg: light-dark(#fdf0c8, #3d3211);
   --warn-text: light-dark(#5c4300, #f5dc92);
@@ -19,12 +11,76 @@
   --bad-text: light-dark(#83261c, #ffc3bb);
   --group: light-dark(#6a37c9, #c3a6ff);
   --group-soft: light-dark(#f0e9fd, #362a52);
+  /* spacing: nothing else is used */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+}
+[data-design="modern"] {
+  --bg: light-dark(#f0f2f5, #18191a);
+  --panel: light-dark(#ffffff, #242526);
+  --border: light-dark(#ced0d4, #3e4042);
+  --text: light-dark(#050505, #e4e6eb);
+  --muted: light-dark(#65676b, #b0b3b8);
+  --accent: light-dark(#0866ff, #2d88ff);
+  --accent-soft: light-dark(#e7f3ff, #263951);
+  --bubble: light-dark(#e4e6eb, #3a3b3c);
+  --on-bubble: light-dark(#050505, #e4e6eb);
+  --side: light-dark(#3b5998, #1f2d4d);
+  --side-ink: #ffffff;
+  --side-muted: light-dark(#dbe2f1, #b8c4e0);
+  --side-field: rgba(255, 255, 255, 0.14);
+  --side-select: #ffffff;
+  --side-select-ink: #050505;
+  --side-select-muted: #65676b;
+  --brand-bg: transparent;
+  --brand-ink: #ffffff;
+  --year-bg: transparent;
+  --year-ink: #ffffff;
+  --name: light-dark(#3b5998, #8fb0ff);
+  --mine: light-dark(#edf0f7, #2b3447);
+  --bar: light-dark(#a7b6d8, #4a639a);
+  --rail-on: light-dark(#3b5998, #2d4a86);
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size: 15px;
+  --avatar: 40px;
+  --gap: var(--s4);
+}
+[data-design="retro"] {
+  --bg: light-dark(#e9ebee, #18191a);
+  --panel: light-dark(#ffffff, #242526);
+  --border: light-dark(#ccd0d5, #3e4042);
+  --text: light-dark(#1c1c1c, #e4e6eb);
+  --muted: light-dark(#6f6f6f, #b0b3b8);
+  --accent: light-dark(#3b5998, #4a72c4);
+  --accent-soft: light-dark(#d8dfea, #2a3552);
+  --bubble: light-dark(#e9ebee, #3a3b3c);
+  --on-bubble: light-dark(#1c1c1c, #e4e6eb);
+  --side: light-dark(#f7f7f7, #242526);
+  --side-ink: light-dark(#1c1c1c, #e4e6eb);
+  --side-muted: light-dark(#6f6f6f, #b0b3b8);
+  --side-field: light-dark(#ffffff, #3a3b3c);
+  --side-select: light-dark(#d8dfea, #3a4a6b);
+  --side-select-ink: light-dark(#1c1c1c, #ffffff);
+  --side-select-muted: light-dark(#5c5c5c, #d0d6e4);
+  --brand-bg: light-dark(#3b5998, #2d4a86);
+  --brand-ink: #ffffff;
+  --year-bg: light-dark(#e9ebee, #3a3b3c);
+  --year-ink: light-dark(#3b5998, #9db8f0);
+  --name: light-dark(#3b5998, #8fb0ff);
+  --mine: transparent;
+  --bar: light-dark(#8b9dc3, #4a639a);
+  --rail-on: light-dark(#3b5998, #2d4a86);
+  --radius: 0px;
+  --font: "Lucida Grande", Tahoma, Verdana, system-ui, sans-serif;
+  --font-size: 13px;
+  --avatar: 32px;
+  --gap: var(--s3);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--font-size)/1.5 var(--font), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"; }
 main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
 h1 { font-size: 24px; margin: 0; color: var(--accent); letter-spacing: -0.01em; }

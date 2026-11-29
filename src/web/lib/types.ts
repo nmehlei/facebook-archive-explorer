@@ -143,4 +143,5 @@ export interface Preferences {
   /** null: as the browser. */
   language: "en" | "de" | null;
   dates: "auto" | "de-DE" | "en-GB" | "en-US";
+  design: "modern" | "retro";
 }

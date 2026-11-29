@@ -13,7 +13,7 @@ function open(patch = {}) {
   const onChange = vi.fn();
   const onClose = vi.fn();
   render(
-    <SettingsDialog t={t} preferences={{ theme: "auto", language: null, dates: "auto", ...patch }} uiLocale="en" browserLocale="de-DE" onChange={onChange} onClose={onClose} />,
+    <SettingsDialog t={t} preferences={{ theme: "auto", language: null, dates: "auto", design: "modern", ...patch }} uiLocale="en" browserLocale="de-DE" onChange={onChange} onClose={onClose} />,
   );
   return { onChange, onClose };
 }
@@ -25,7 +25,7 @@ describe("settings", () => {
     expect((screen.getByRole("radio", { name: t("themeAuto") }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: t("themeDark") }));
 
-    expect(onChange).toHaveBeenCalledWith({ theme: "dark", language: null, dates: "auto" });
+    expect(onChange).toHaveBeenCalledWith({ theme: "dark", language: null, dates: "auto", design: "modern" });
   });
 
   it("chooses the language, each with its flag", () => {
@@ -35,7 +35,7 @@ describe("settings", () => {
     expect(document.querySelectorAll("[data-flag]")).toHaveLength(2);
     fireEvent.click(screen.getByRole("radio", { name: "Deutsch" }));
 
-    expect(onChange).toHaveBeenCalledWith({ theme: "auto", language: "de", dates: "auto" });
+    expect(onChange).toHaveBeenCalledWith({ theme: "auto", language: "de", dates: "auto", design: "modern" });
   });
 
   it("chooses the date layout and shows what automatic means here", () => {
@@ -45,7 +45,7 @@ describe("settings", () => {
     expect(select.textContent).toContain("31.12.2024");
     fireEvent.change(select, { target: { value: "en-US" } });
 
-    expect(onChange).toHaveBeenCalledWith({ theme: "auto", language: null, dates: "en-US" });
+    expect(onChange).toHaveBeenCalledWith({ theme: "auto", language: null, dates: "en-US", design: "modern" });
   });
 
   it("closes on Escape and with its button", () => {
