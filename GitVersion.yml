@@ -2,7 +2,7 @@
 # (+semver: minor, +semver: major). Releases are made from main by the Release workflow.
 mode: Mainline
 tag-prefix: v
-next-version: 0.1.0
+# Do not add next-version: once its tag exists it holds the number there instead of counting on.
 branches:
   main:
     regex: ^main$
