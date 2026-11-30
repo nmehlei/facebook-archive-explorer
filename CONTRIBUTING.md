@@ -23,7 +23,8 @@ The browser tests are described in the README ("Building").
 - New texts exist in English and German (`src/web/lib/i18n.ts`).
 - Both looks (Modern, Retro) in light and dark must stay readable; use the CSS tokens, not fixed colours.
 - Changes go through a pull request. Commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`.
-- Versions come from GitVersion in mainline mode: each merge to `main` is a new patch version and is released.
+- Versions come from GitVersion in mainline mode: each merge to `main` is a new patch version and is released
+  (merges of routine dependency updates are not released on their own).
   Put `+semver: minor` or `+semver: major` in a commit message to raise the number.
 
 ## Reporting a problem

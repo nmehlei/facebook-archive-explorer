@@ -1,11 +1,26 @@
 version: 2
+# Updates come grouped, one pull request per ecosystem. The "chore(deps" prefix keeps their merge from making a
+# release on its own (see the Release workflow).
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule: { interval: weekly }
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      nuget: { patterns: ["*"] }
   - package-ecosystem: npm
     directory: /src/web
     schedule: { interval: weekly }
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      npm: { patterns: ["*"] }
+    ignore:
+      # TypeScript 7 fails the page checks; revisit when the tooling supports it
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      actions: { patterns: ["*"] }
