@@ -45,9 +45,11 @@ jobs:
         run: |
           dotnet tool install --global GitVersion.Tool --version "5.12.*"
           echo "semver=$(dotnet-gitversion /showvariable SemVer)" >> "$GITHUB_OUTPUT"
-      - name: Never replace an existing release
+      - name: Never replace a release made from another commit
         if: github.ref == 'refs/heads/main'
-        run: ci/check-release-version.sh "${{ steps.gitversion.outputs.semver }}" "$GITHUB_SHA"
+        env:
+          SEMVER: ${{ steps.gitversion.outputs.semver }}
+        run: ci/check-release-version.sh "$SEMVER" "$GITHUB_SHA"
 
   test:
     needs: version # skipped together with it

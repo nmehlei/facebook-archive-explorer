@@ -9,10 +9,15 @@ if [ -z "$version" ] || [ -z "$commit" ]; then
   exit 2
 fi
 
+if ! git rev-parse --git-dir > /dev/null 2>&1; then
+  echo "not in a git repository, cannot tell whether v$version was released" >&2
+  exit 2
+fi
+
 tagged=$(git rev-parse -q --verify "refs/tags/v$version^{commit}" || true)
 if [ -n "$tagged" ] && [ "$tagged" != "$commit" ]; then
   echo "v$version was already released from $tagged; this run builds $commit." >&2
-  echo "The version did not move on — check GitVersion.yml." >&2
+  echo "The version did not move on — check GitVersion.yml, and commit messages for +semver: none or skip." >&2
   exit 1
 fi
 echo "v$version is free for $commit"

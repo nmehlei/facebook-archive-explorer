@@ -10,6 +10,7 @@ commit() { git -c user.name=test -c user.email=test@example.invalid commit -q --
 
 first=$(commit first)
 git -c user.name=test -c user.email=test@example.invalid tag -a v0.1.0 -m v0.1.0
+git tag v0.0.9
 second=$(commit second)
 
 failures=0
@@ -23,7 +24,9 @@ expect() { # <exit code> <description> <arguments…>
 expect 0 "a new number is free" 0.1.1 "$second"
 expect 0 "the same commit may be released again" 0.1.0 "$first"
 expect 1 "a number released from another commit is refused" 0.1.0 "$second"
+expect 1 "a lightweight tag counts too, as the release action creates" 0.0.9 "$second"
 expect 2 "an empty number is refused" "" "$second"
+GIT_DIR="$repo/nowhere" expect 2 "without a repository nothing is called free" 0.1.1 "$second"
 
 [ "$failures" = 0 ] && echo "release version guard works"
 exit "$failures"
