@@ -102,7 +102,8 @@ dotnet publish src/Explorer -c Release -r osx-arm64 -o artifacts/osx-arm64   # I
 
 ## Releases and versions
 
-Every merge to `main` that changes the program is released automatically: [GitVersion](https://gitversion.net)
+Every merge to `main` that changes the program is released automatically (routine dependency updates ship with the
+next such change, or when the Release workflow is started by hand): [GitVersion](https://gitversion.net)
 (5.x, mainline mode, `GitVersion.yml`) picks the number, and the builds for macOS, Windows and Linux are attached to the
 [release](https://github.com/nmehlei/facebook-archive-explorer/releases) with `SHA256SUMS`, a signature and build
 attestations. A commit message containing `+semver: minor` or `+semver: major` raises the number accordingly. See

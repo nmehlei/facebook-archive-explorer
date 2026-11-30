@@ -1,6 +1,6 @@
 name: Release
 
-# Every merge to main that changes the program is released: GitVersion (5.x, mainline) numbers it, the builds
+# Every merge to main that changes the program is released (except routine dependency updates, see "version"): GitVersion (5.x, mainline) numbers it, the builds
 # for all systems are attached to a GitHub release v<version>.
 on:
   push:
@@ -22,6 +22,11 @@ env:
 
 jobs:
   version:
+    # routine dependency updates are not released on their own; they ship with the next change, or start this by hand
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      !(startsWith(github.event.head_commit.message, 'chore(deps') ||
+        contains(github.event.head_commit.message, 'from nmehlei/dependabot/'))
     runs-on: ubuntu-latest
     outputs:
       semver: ${{ steps.gitversion.outputs.semver }}
@@ -42,6 +47,7 @@ jobs:
           echo "semver=$(dotnet-gitversion /showvariable SemVer)" >> "$GITHUB_OUTPUT"
 
   test:
+    needs: version # skipped together with it
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,7 +126,7 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum facebook-archive-explorer-* > SHA256SUMS
-      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign checksums (keyless)
         working-directory: dist
         run: cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS

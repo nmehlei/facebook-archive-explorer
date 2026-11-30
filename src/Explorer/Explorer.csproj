@@ -6,6 +6,8 @@
     <AssemblyName>facebook-archive-explorer</AssemblyName>
     <RootNamespace>FacebookArchive</RootNamespace>
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- it runs on its own, never under IIS: no web.config next to the program -->
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
   </PropertyGroup>
 
   <!-- dotnet publish -r <rid> -c Release → one self-contained executable (no .NET install needed). -->
