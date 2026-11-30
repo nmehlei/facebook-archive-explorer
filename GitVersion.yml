@@ -1,0 +1,12 @@
+# GitVersion 5.x, mainline: every commit on main is a new patch version unless its message says otherwise
+# (+semver: minor, +semver: major). Releases are made from main by the Release workflow.
+mode: Mainline
+tag-prefix: v
+next-version: 0.1.0
+branches:
+  main:
+    regex: ^main$
+    increment: Patch
+  feature:
+    regex: ^(feat|fix|docs|chore|refactor)[/-]
+    increment: Inherit

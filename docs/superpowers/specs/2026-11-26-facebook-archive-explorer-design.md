@@ -1,6 +1,6 @@
 # Facebook Archive Explorer — design
 
-Date: 2026-11-26 · Status: waiting for approval
+Date: 2026-11-26 · Status: approved 2026-11-28
 
 Items marked **(call)** were decided while writing and have not been discussed yet.
 
@@ -97,15 +97,12 @@ against the checksums **(call: this is the export action; day-to-day imports nee
 "Check capsule" verifies checksums at any time and reports damaged, missing and unexpected files by count and
 capsule path.
 
-### The app inside the capsule
+### The app is not inside the capsule
 
-- Each release also publishes a **capsule kit**: source, NuGet and npm dependency copies for all supported
-  platforms, builds for macOS (arm64, x64), Windows x64 and Linux (x64, arm64), and rebuild instructions.
-- The running app cannot download it. The user downloads the kit and adds it through the app, which checks it
-  against the release's SHA-256 list and puts it in `app/` **(call)**.
-- Release CI proves that the kit builds with the network disabled. Build tools (.NET SDK, Node.js) are not
-  included. Their versions are written down.
-- Remaining risk: old builds may stop running and matching build tools may become hard to get.
+Decided 2026-11-29, replacing the earlier "capsule kit" idea: the source is open on GitHub and every release
+publishes builds, so the capsule holds only data (originals, plain JSON, media, `FORMAT.md`, checksums). The README
+advises keeping one release build next to a capsule copy. Remaining risk: old builds may stop running and matching
+build tools may become hard to get.
 
 ## Getting the data in
 
@@ -211,7 +208,7 @@ configuration from environment or working folder, private cache folder (and a pr
 The capsule is an **unencrypted** copy of private chats. The app, the guide and the README say so and advise an
 encrypted disk and no shared or cloud-synced folder.
 
-Changes the app itself makes inside the capsule (guide progress, adding the kit) update `checksums.sha256`
+Changes the app itself makes inside the capsule (guide progress) update `checksums.sha256`
 atomically, so a later check does not report them as damage.
 
 🔴 **New risk:** unlike the WhatsApp app, this one has actions that write files and browse folders. These
@@ -232,21 +229,21 @@ infrastructure, privacy guard script, repo files, CI and release workflows.
 - README guide from request to second copy, own logo with no Meta assets, trademark note,
   `docs/architecture.md` with a diagram, `docs/format.md` (assumed Meta input; the capsule format).
 - CI as in the WhatsApp repo; the privacy guard also blocks downloads and capsules. Releases from `v*` tags
-  with checksums, signatures, attestations and the capsule kit.
+  with checksums, signatures, attestations.
 
 ## Testing
 
 Tests cover: encoding repair, tolerant parsing, merge rules (nothing lost, repeat import changes nothing),
 interrupted import, hostile ZIPs, checksum verification and export, rebuild from originals, reading older
 capsule versions, token and `--listen` restrictions, shape report masking (planted fake names must not appear),
-UI tests, end-to-end from fake download to search, and the offline kit build.
+UI tests, end-to-end from fake download to search.
 
 ## Build order
 
 1. Capsule and importer (command line). Real downloads can be preserved as soon as this works.
 2. Viewer: index, search, timeline, media.
 3. Guide, in-app import and report.
-4. Export copy, check, capsule kit.
+4. Export copy, check.
 5. Showcase, README, logo, release.
 
 ## Left to the builder
