@@ -1,6 +1,6 @@
 name: Release
 
-# Every merge to main that changes the program is released: GitVersion (5.x, mainline) numbers it, the builds
+# Every merge to main that changes the program is released (except routine dependency updates, see "version"): GitVersion (5.x, mainline) numbers it, the builds
 # for all systems are attached to a GitHub release v<version>.
 on:
   push:
