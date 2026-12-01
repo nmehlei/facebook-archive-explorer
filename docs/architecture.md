@@ -42,5 +42,4 @@ flowchart LR
   (HTML, SVG, …) is a download. Media calls need the token too, so the page fetches them and shows them from
   `blob:` addresses.
 
-Still to come: the first release. See
-[the design](superpowers/specs/2026-11-26-facebook-archive-explorer-design.md).
+See [the design](superpowers/specs/2026-11-26-facebook-archive-explorer-design.md) for the reasoning.
