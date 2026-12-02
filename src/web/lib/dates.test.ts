@@ -31,6 +31,10 @@ describe("date layout", () => {
   it("tells which layout it expects, and writes dates in it", () => {
     expect(dateHint("de-DE", "de")).toBe("TT.MM.JJJJ");
     expect(dateHint("en-US", "en")).toBe("MM/DD/YYYY");
+    expect(dateHint("fr-FR", "fr")).toBe("JJ/MM/AAAA");
+    expect(dateHint("es-ES", "es")).toBe("DD/MM/AAAA");
+    expect(dateHint("it-IT", "it")).toBe("GG/MM/AAAA");
+    expect(dateHint("nl-NL", "nl")).toBe("DD-MM-JJJJ");
     expect(writeDate("2024-07-03", "de-DE")).toBe("03.07.2024");
   });
 });

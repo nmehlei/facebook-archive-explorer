@@ -1,3 +1,5 @@
+import type { Locale } from "./i18n";
+
 export type StepId = "request-regular" | "request-e2ee" | "save-files" | "add-files" | "check-report" | "second-copy";
 
 export interface Step {
@@ -140,7 +142,7 @@ export interface MediaItem {
 export interface Preferences {
   theme: "auto" | "light" | "dark";
   /** null: as the browser. */
-  language: "en" | "de" | null;
+  language: Locale | null;
   dates: "auto" | "de-DE" | "en-GB" | "en-US";
   design: "modern" | "retro";
 }

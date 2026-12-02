@@ -69,7 +69,7 @@ public sealed class ViewerApiTests : IAsyncDisposable
         var refused = new[]
         {
             await client.PutAsJsonAsync("/api/preferences", new { theme = "pink", language = "de", dates = "auto" }),
-            await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "fr", dates = "auto" }),
+            await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "pt", dates = "auto" }),
             await client.PutAsJsonAsync("/api/preferences", new { theme = "dark", language = "de", dates = "<x>" }),
         };
         var after = await (await Start(null)).GetFromJsonAsync<JsonElement>("/api/preferences");
@@ -102,6 +102,23 @@ public sealed class ViewerApiTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal("retro", after.GetProperty("design").GetString());
+    }
+
+    [Theory]
+    [InlineData("en", HttpStatusCode.OK)]
+    [InlineData("de", HttpStatusCode.OK)]
+    [InlineData("es", HttpStatusCode.OK)]
+    [InlineData("fr", HttpStatusCode.OK)]
+    [InlineData("it", HttpStatusCode.OK)]
+    [InlineData("nl", HttpStatusCode.OK)]
+    [InlineData("pt", HttpStatusCode.BadRequest)]
+    public async Task Stores_only_the_languages_the_page_has(string language, HttpStatusCode expected)
+    {
+        var client = await Start(null);
+
+        var response = await client.PutAsJsonAsync("/api/preferences", new { theme = "auto", language, dates = "auto", design = "modern" });
+
+        Assert.Equal(expected, response.StatusCode);
     }
 
     [Theory]

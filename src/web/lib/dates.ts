@@ -1,4 +1,5 @@
 import { localDate } from "./format";
+import type { Locale } from "./i18n";
 
 export type DatePreference = "auto" | "de-DE" | "en-GB" | "en-US";
 
@@ -17,8 +18,17 @@ function layout(locale: string): Intl.DateTimeFormatPart[] {
 const orderOf = (locale: string) => layout(locale).map((p) => p.type).filter((t): t is Part => t === "day" || t === "month" || t === "year");
 
 /** E.g. "TT.MM.JJJJ" or "MM/DD/YYYY": what to type. */
-export function dateHint(locale: string, language: "en" | "de"): string {
-  const words = language === "de" ? { day: "TT", month: "MM", year: "JJJJ" } : { day: "DD", month: "MM", year: "YYYY" };
+const HINT_WORDS: Record<Locale, { day: string; month: string; year: string }> = {
+  en: { day: "DD", month: "MM", year: "YYYY" },
+  de: { day: "TT", month: "MM", year: "JJJJ" },
+  es: { day: "DD", month: "MM", year: "AAAA" },
+  fr: { day: "JJ", month: "MM", year: "AAAA" },
+  it: { day: "GG", month: "MM", year: "AAAA" },
+  nl: { day: "DD", month: "MM", year: "JJJJ" },
+};
+
+export function dateHint(locale: string, language: Locale): string {
+  const words = HINT_WORDS[language];
   return layout(locale).map((p) => (p.type === "day" || p.type === "month" || p.type === "year" ? words[p.type] : p.value)).join("");
 }
 

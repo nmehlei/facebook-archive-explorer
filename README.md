@@ -8,12 +8,6 @@ A time capsule for your Facebook chats: kept on your own computer, readable with
 account and without the internet. The counterpart of
 [whatsapp-archive-explorer](https://github.com/nmehlei/whatsapp-archive-explorer).
 
-> [!WARNING]
-> **Early state.** The regular Facebook download has been tried with one real download: message and attachment
-> counts matched. It had no reactions, videos or GIFs, so those are still read as publicly described. The
-> encrypted-chats download is **untested**, and Meta's menu names in the guide are unverified. Your downloads are
-> always kept unchanged, so a later version can read them again.
-
 Not affiliated with, endorsed or sponsored by Meta Platforms, Inc. Facebook and Messenger are trademarks of Meta
 Platforms, Inc.; they are named only to say which downloads this program reads.
 
@@ -59,7 +53,7 @@ the number of people. The pictures are abstract and generated from the name, so 
 | ![Modern look](docs/screenshots/modern-light.png) | ![Retro look](docs/screenshots/retro-light.png) |
 
 The gear button holds the settings: the look (Modern or Retro, with a small preview of each), light, dark or
-automatic, German or English, and the date layout. Both looks work in light and dark and on narrow windows. The
+automatic, the language (English, German, Spanish, French, Italian or Dutch), and the date layout. Both looks work in light and dark and on narrow windows. The
 screenshots show invented people. Profile pictures: a download holds only your own, which is shown at the top;
 everyone else gets a generated one. The retro look is drawn from memory and uses no Facebook marks.
 

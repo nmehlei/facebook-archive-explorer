@@ -50,10 +50,12 @@ describe("settings", () => {
     const { onChange } = open();
 
     expect((screen.getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
-    expect(document.querySelectorAll("[data-flag]")).toHaveLength(2);
+    expect(screen.getAllByRole("radio", { name: /^(English|Deutsch|Español|Français|Italiano|Nederlands)$/ }).map((r) => (r as HTMLInputElement).name === "language" && r.parentElement?.textContent)).toEqual(["English", "Deutsch", "Español", "Français", "Italiano", "Nederlands"]);
+    expect(document.querySelectorAll("[data-flag]")).toHaveLength(6);
     fireEvent.click(screen.getByRole("radio", { name: "Deutsch" }));
-
-    expect(onChange).toHaveBeenCalledWith({ theme: "auto", language: "de", dates: "auto", design: "modern" });
+    expect(onChange).toHaveBeenLastCalledWith({ theme: "auto", language: "de", dates: "auto", design: "modern" });
+    fireEvent.click(screen.getByRole("radio", { name: "Français" }));
+    expect(onChange).toHaveBeenLastCalledWith({ theme: "auto", language: "fr", dates: "auto", design: "modern" });
   });
 
   it("chooses the date layout and shows what automatic means here", () => {

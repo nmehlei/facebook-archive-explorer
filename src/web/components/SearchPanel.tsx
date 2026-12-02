@@ -6,14 +6,14 @@ import { DateField } from "./DateField";
 import { emojify, legacyEmoji } from "@/lib/emoji";
 import { localDate } from "@/lib/format";
 import { formatDate } from "@/lib/format";
-import type { Translate } from "@/lib/i18n";
+import type { Locale, Translate } from "@/lib/i18n";
 import type { SearchFilters, SearchHit } from "@/lib/types";
 
 interface Props {
   api: Pick<Client, "search">;
   t: Translate;
   locale: string;
-  language?: "en" | "de";
+  language?: Locale;
   onOpen: (hit: SearchHit) => void;
 }
 

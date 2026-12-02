@@ -20,7 +20,7 @@ The browser tests are described in the README ("Building").
 - Write the test first and see it fail. Bug fixes come with a test that reproduces the bug.
 - Keep the program read-only towards the user's downloads, offline (no network calls, no outside fonts or scripts) and
   free of tracking.
-- New texts exist in English and German (`src/web/lib/i18n.ts`).
+- New texts exist in every language: English in `src/web/lib/i18n.ts`, the others in `src/web/lib/locales/` (a test checks that none is missing).
 - Both looks (Modern, Retro) in light and dark must stay readable; use the CSS tokens, not fixed colours.
 - Changes go through a pull request. Commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`.
 - Versions come from GitVersion in mainline mode: each merge to `main` is a new patch version and is released
