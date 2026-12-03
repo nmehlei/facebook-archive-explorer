@@ -71,7 +71,7 @@ describe("report", () => {
     render(<Report t={t} locale="en-GB" report={{ ...report, htmlImports: 1, attachments: 5, missingAttachments: 2 }} />);
     expect(screen.getByText(t("warnHtml"))).toBeTruthy();
     expect(screen.getByText(t("warnMissing", { count: 2 }))).toBeTruthy();
-    expect(screen.getByText(t("provisional"))).toBeTruthy();
+    expect(screen.queryByText(/tried with one real download/)).toBeNull();
   });
 });
 

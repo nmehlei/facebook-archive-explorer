@@ -2,12 +2,12 @@
 
 import { useRef, useState } from "react";
 import { dateHint, parseDate, writeDate } from "@/lib/dates";
-import { translator } from "@/lib/i18n";
+import { translator, type Locale } from "@/lib/i18n";
 
 interface Props {
   label: string;
   locale: string;
-  language: "en" | "de";
+  language: Locale;
   /** "YYYY-MM-DD", or "" when the field was emptied. */
   onChange: (iso: string) => void;
 }

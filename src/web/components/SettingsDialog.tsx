@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { dateLocale, type DatePreference } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
-import type { Locale, Translate } from "@/lib/i18n";
+import { LOCALES, type Locale, type Translate } from "@/lib/i18n";
 import type { Preferences } from "@/lib/types";
 import { DesignPreview } from "./DesignPreview";
 
@@ -17,25 +17,39 @@ interface Props {
   onClose: () => void;
 }
 
+const stripes = (colours: string[], vertical: boolean, weights?: number[]) => {
+  const total = (weights ?? colours.map(() => 1)).reduce((a, b) => a + b, 0);
+  let at = 0;
+  return colours.map((fill, i) => {
+    const size = ((weights?.[i] ?? 1) / total) * (vertical ? 60 : 36);
+    const rect = vertical ? <rect key={i} x={at} width={size} height="36" fill={fill} /> : <rect key={i} y={at} width="60" height={size} fill={fill} />;
+    at += size;
+    return rect;
+  });
+};
+
 // drawn here: flag emoji do not exist on Windows
+const FLAGS: Record<Locale, React.ReactNode> = {
+  en: (
+    <>
+      <rect width="60" height="36" fill="#012169" />
+      <path d="M0 0 60 36M60 0 0 36" stroke="#fff" strokeWidth="7" />
+      <path d="M0 0 60 36M60 0 0 36" stroke="#C8102E" strokeWidth="3" />
+      <path d="M30 0v36M0 18h60" stroke="#fff" strokeWidth="12" />
+      <path d="M30 0v36M0 18h60" stroke="#C8102E" strokeWidth="7" />
+    </>
+  ),
+  de: stripes(["#000", "#DD0000", "#FFCE00"], false),
+  es: stripes(["#AA151B", "#F1BF00", "#AA151B"], false, [1, 2, 1]),
+  fr: stripes(["#002654", "#fff", "#CE1126"], true),
+  it: stripes(["#009246", "#fff", "#CE2B37"], true),
+  nl: stripes(["#AE1C28", "#fff", "#21468B"], false),
+};
+
 function Flag({ code }: { code: Locale }) {
   return (
     <svg data-flag={code} viewBox="0 0 60 36" width="30" height="18" aria-hidden="true">
-      {code === "de" ? (
-        <>
-          <rect width="60" height="12" fill="#000" />
-          <rect y="12" width="60" height="12" fill="#DD0000" />
-          <rect y="24" width="60" height="12" fill="#FFCE00" />
-        </>
-      ) : (
-        <>
-          <rect width="60" height="36" fill="#012169" />
-          <path d="M0 0 60 36M60 0 0 36" stroke="#fff" strokeWidth="7" />
-          <path d="M0 0 60 36M60 0 0 36" stroke="#C8102E" strokeWidth="3" />
-          <path d="M30 0v36M0 18h60" stroke="#fff" strokeWidth="12" />
-          <path d="M30 0v36M0 18h60" stroke="#C8102E" strokeWidth="7" />
-        </>
-      )}
+      {FLAGS[code]}
     </svg>
   );
 }
@@ -58,7 +72,6 @@ export function SettingsDialog({ t, preferences, uiLocale, browserLocale, onChan
   const example = (choice: DatePreference) => formatDate(SAMPLE, dateLocale(choice, browserLocale));
   const themes = [["auto", t("themeAuto")], ["light", t("themeLight")], ["dark", t("themeDark")]] as const;
   const designs = [["modern", t("designModern")], ["retro", t("designRetro")]] as const;
-  const languages = [["de", "Deutsch"], ["en", "English"]] as const;
 
   return (
     <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -94,7 +107,7 @@ export function SettingsDialog({ t, preferences, uiLocale, browserLocale, onChan
         <fieldset>
           <legend>{t("language")}</legend>
           <div className="choices">
-            {languages.map(([value, label]) => (
+            {LOCALES.map(([value, label]) => (
               <label key={value}>
                 <input type="radio" name="language" checked={uiLocale === value} onChange={() => onChange({ ...preferences, language: value })} />
                 <Flag code={value} />

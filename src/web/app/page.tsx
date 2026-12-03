@@ -14,7 +14,7 @@ import { Guide } from "@/components/Guide";
 import { dateLocale } from "@/lib/dates";
 import { DesignContext, isDesign } from "@/lib/design";
 import { client, takeToken, Unauthorized, type Client } from "@/lib/api";
-import { translator, type Key, type Locale } from "@/lib/i18n";
+import { localeOf, translator, type Key, type Locale } from "@/lib/i18n";
 import type { ChatSummary, Job, Preferences, SearchHit, State } from "@/lib/types";
 
 const DEFAULTS: Preferences = { theme: "auto", language: null, dates: "auto", design: "modern" };
@@ -37,7 +37,7 @@ export default function Page() {
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [filter, setFilter] = useState("");
   const [chat, setChat] = useState<ChatSummary | null>(null);
-  const locale: Locale = preferences.language ?? (browserLocale.startsWith("de") ? "de" : "en");
+  const locale: Locale = preferences.language ?? localeOf(browserLocale);
   const dates = dateLocale(preferences.dates, browserLocale);
   const t = useMemo(() => translator(locale), [locale]);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
