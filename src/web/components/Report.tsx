@@ -47,7 +47,6 @@ export function Report({ t, locale, report }: { t: Translate; locale: string; re
           {t("warnSkipped", { files: report.unreadableFiles + report.skippedEntries, records: report.skippedRecords })}
         </p>
       )}
-      <p className="muted">{t("provisional")}</p>
     </div>
   );
 }

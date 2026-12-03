@@ -70,7 +70,6 @@ export const es: Record<Key, string> = {
   warnUnread: "Algunas descargas se conservan, pero todavía no se pueden leer.",
   warnMissing: "Fotos o archivos mencionados en chats pero que no estaban en ninguna descarga: {count}. ¿Has añadido todas las partes?",
   warnSkipped: "Sin leer: {files} archivos, {records} entradas.",
-  provisional: "La descarga normal de Facebook se ha probado con una descarga real. En ella no había reacciones, vídeos ni GIF, y la descarga de los chats cifrados todavía no se ha probado. Tus descargas se conservan sin cambios.",
   pickerTitle: "Elige tus descargas",
   pickerHint: "Se muestran carpetas y archivos ZIP.",
   up: "Subir una carpeta",

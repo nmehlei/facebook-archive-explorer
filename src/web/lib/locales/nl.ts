@@ -70,7 +70,6 @@ export const nl: Record<Key, string> = {
   warnUnread: "Sommige downloads worden bewaard maar kunnen nog niet worden gelezen.",
   warnMissing: "Foto's of bestanden die in chats worden genoemd maar in geen enkele download zitten: {count}. Heb je alle delen toegevoegd?",
   warnSkipped: "Niet gelezen: {files} bestanden, {records} items.",
-  provisional: "De gewone Facebook-download is uitgeprobeerd met één echte download. Reacties, video's en GIF's kwamen daarin niet voor, en de download van de versleutelde chats is nog niet uitgeprobeerd. Je downloads blijven ongewijzigd bewaard.",
   pickerTitle: "Kies je downloads",
   pickerHint: "Mappen en ZIP-bestanden worden getoond.",
   up: "Een map omhoog",

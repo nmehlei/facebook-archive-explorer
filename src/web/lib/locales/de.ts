@@ -70,7 +70,6 @@ export const de: Record<Key, string> = {
   warnUnread: "Manche Downloads werden aufbewahrt, können aber noch nicht gelesen werden.",
   warnMissing: "In Chats erwähnte Fotos oder Dateien, die in keinem Download waren: {count}. Hast du alle Teile hinzugefügt?",
   warnSkipped: "Nicht gelesen: {files} Dateien, {records} Einträge.",
-  provisional: "Der normale Facebook-Download wurde mit einem echten Download ausprobiert. Reaktionen, Videos und GIFs kamen darin nicht vor, und der Download der verschlüsselten Chats wurde noch nicht ausprobiert. Deine Downloads bleiben unverändert erhalten.",
   pickerTitle: "Downloads auswählen",
   pickerHint: "Angezeigt werden Ordner und ZIP-Dateien.",
   up: "Einen Ordner höher",

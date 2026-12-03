@@ -74,7 +74,6 @@ const en = {
   warnUnread: "Some downloads are kept but cannot be read yet.",
   warnMissing: "Photos or files mentioned in chats but not in any download: {count}. Did you add every part?",
   warnSkipped: "Not read: {files} files, {records} entries.",
-  provisional: "The regular Facebook download has been tried with one real download. Reactions, videos and GIFs did not occur in it, and the encrypted chats download has not been tried yet. Your downloads are kept unchanged.",
   pickerTitle: "Choose your downloads",
   pickerHint: "ZIP files and folders are shown.",
   up: "One folder up",

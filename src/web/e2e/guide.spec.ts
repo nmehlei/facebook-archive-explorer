@@ -87,7 +87,6 @@ test("from nothing to a capsule with a second copy", async ({ page }) => {
   // reload keeps working, in German, on a phone-sized screen
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("dialog").screenshot({ path: "test-results/settings.png" });
   await page.getByRole("radio", { name: "Deutsch" }).check();
   await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Einrichtung" }).click(); // with chats in the capsule the page opens on them

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DateField } from "./DateField";
 import { Report } from "./Report";
@@ -50,7 +50,8 @@ describe("settings", () => {
     const { onChange } = open();
 
     expect((screen.getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getAllByRole("radio", { name: /^(English|Deutsch|Español|Français|Italiano|Nederlands)$/ }).map((r) => (r as HTMLInputElement).name === "language" && r.parentElement?.textContent)).toEqual(["English", "Deutsch", "Español", "Français", "Italiano", "Nederlands"]);
+    const group = within(screen.getByRole("group", { name: "Language" }));
+    expect(group.getAllByRole("radio").map((r) => r.parentElement?.textContent)).toEqual(["English", "Deutsch", "Español", "Français", "Italiano", "Nederlands"]);
     expect(document.querySelectorAll("[data-flag]")).toHaveLength(6);
     fireEvent.click(screen.getByRole("radio", { name: "Deutsch" }));
     expect(onChange).toHaveBeenLastCalledWith({ theme: "auto", language: "de", dates: "auto", design: "modern" });
