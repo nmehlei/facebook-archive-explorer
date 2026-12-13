@@ -35,7 +35,7 @@
   </Target>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <InternalsVisibleTo Include="Explorer.Tests" />
     <EmbeddedResource Include="Capsule\FORMAT.md" LogicalName="FORMAT.md" />
   </ItemGroup>
